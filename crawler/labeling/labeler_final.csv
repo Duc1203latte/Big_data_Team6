@@ -1,0 +1,501 @@
+﻿pair_id,label,note
+p0000,0,gemini: khác nhãn hiệu miếng dán màn hình
+p0001,0,gemini: khác dòng máy iPhone 14 và iPhone 16
+p0002,0,human: 
+p0003,1,gemini: cùng MacBook Air M5 13 inch 2026 16GB/512GB
+p0004,0,gemini: khác nhãn hiệu dây đeo Apple Watch
+p0005,1,gemini: cùng bàn phím Logitech Signature K650
+p0006,0,human: 
+p0007,0,human: 
+p0008,1,human: 
+p0009,1,human: 
+p0010,1,human: 
+p0011,0,human: 
+p0012,1,human: 
+p0013,0,human: năm 2025 và 2026 khác nhau
+p0014,0,human: 36GM và 34NF khác nhau
+p0015,0,gemini: khác đời S24 FE và S25 FE
+p0016,0,human: 
+p0017,0,gemini: khác model laptop hoàn toàn
+p0018,0,human: 
+p0019,0,human: 
+p0020,1,human: 
+p0021,1,gemini: cùng tai nghe Apple AirPods 5
+p0022,1,gemini: cùng chuột Logitech MX Anywhere 3s
+p0023,0,gemini: khác dòng laptop HP OmniBook 7 và OmniBook 5
+p0024,0,gemini: khác cấu hình/mã sản phẩm Predator Helios Neo 16
+p0025,0,gemini: ốp lưng dòng máy khác nhau S26 FE và đa dòng
+p0026,0,gemini: bao da bàn phím tablet so với lót chuột
+p0027,1,gemini: cùng MacBook Air 13 M5 2026 16GB/512GB
+p0028,0,human: 
+p0029,0,human: 
+p0030,1,human: 
+p0031,0,human: 
+p0032,0,gemini: khác dòng máy ốp lưng Samsung A37 và đa dòng
+p0033,1,gemini: cùng chuột Asus ROG Strix Impact III
+p0034,0,human: 
+p0035,0,gemini: khác dòng máy dán màn hình Macbook Neo và Pro/Air 13
+p0036,0,human: 
+p0037,1,gemini: cùng laptop Acer Gaming Aspire 7 A715-59G-59RD
+p0038,0,gemini: khác hãng bàn phím iCore và E-Dra
+p0039,1,human: 
+p0040,1,gemini: cùng Apple Watch SE 3 GPS 44mm viền nhôm dây thể thao
+p0041,0,gemini: khác hãng bao da bàn phím Logitech và WiWU
+p0042,0,gemini: khác dòng laptop Asus TUF Gaming hoàn toàn
+p0043,0,gemini: khác model loa JBL Charge 6 và Go 4
+p0044,0,human: 
+p0045,0,gemini: khác dòng điện thoại Galaxy S26 FE và S26 Ultra
+p0046,0,human: 
+p0047,1,gemini: cùng điện thoại OPPO A6t 4GB/64GB
+p0048,1,gemini: cùng vòng đeo tay Huawei Band 9
+p0049,0,gemini: cường lực camera so với ốp lưng điện thoại
+p0050,0,gemini: khác dòng sản phẩm Apple Watch và kích thước màn hình
+p0051,0,gemini: khác thương hiệu và loại thiết bị
+p0052,0,human: 
+p0053,1,gemini: cùng Apple Watch Series 12 42mm viền nhôm
+p0054,0,gemini: dây đeo đồng hồ khác với miếng dán màn hình
+p0055,0,human: 
+p0056,0,gemini: khác dòng điện thoại Samsung Galaxy S25 Ultra và S10 Plus
+p0057,1,gemini: cùng bàn phím gaming Asus TUF K1
+p0058,1,human: 
+p0059,1,human: 
+p0060,0,gemini: bàn phím có dây Logitech khác với bộ bàn phím chuột không dây Dell
+p0061,1,gemini: cùng router TP-Link Archer C54
+p0062,0,gemini: khác model combo bàn phím chuột Logitech MK345 và MK235
+p0063,0,gemini: kính cường lực khác với bao da điện thoại
+p0064,1,gemini: cùng chuột Logitech MX Master 3S
+p0065,1,human: 
+p0066,0,human: 
+p0067,0,gemini: khác thương hiệu và dung lượng pin dự phòng
+p0068,1,gemini: cùng mã laptop Lenovo IdeaPad Slim 3 14IWC11 83RQ002PVN
+p0069,0,gemini: khác hãng sản xuất loa Bluetooth
+p0070,1,human: 
+p0071,1,gemini: cùng iPad Air M4 13 inch 512GB
+p0072,0,gemini: khác thương hiệu và model loa Bluetooth
+p0073,0,gemini: khác dòng Apple Watch Ultra 3 và Series 11
+p0074,0,human: 
+p0075,0,gemini: khác model tripod Ulanzi MT-44B và MA60
+p0076,0,gemini: củ sạc khác với cáp chuyển đổi ổ cứng
+p0077,0,human: 
+p0078,0,gemini: khác hãng laptop Lenovo và HP
+p0079,0,human: 
+p0080,1,human: 
+p0081,1,human: 
+p0082,1,gemini: cùng loa Xiaomi Bluetooth Speaker Mini
+p0083,1,human: 
+p0084,0,gemini: miếng dán màn hình điện thoại khác với miếng dán đồng hồ
+p0085,1,gemini: cùng laptop Acer Aspire Lite 15 AL15-53P-56EC
+p0086,0,gemini: loa Bluetooth khác với máy nghe nhạc
+p0087,0,gemini: túi chống sốc khác với kính cường lực iPad
+p0088,0,gemini: khác hãng chuột gaming Rapoo và AULA
+p0089,1,gemini: cùng loa Marshall Acton III
+p0090,0,human: 
+p0091,0,gemini: khác phiên bản dung lượng iPhone 18 Pro 1TB và bản thường
+p0092,0,gemini: pin thay thế điện thoại khác với kính cường lực
+p0093,0,human: 
+p0094,0,gemini: khác dòng điện thoại iPhone 13 Pro Max và iPhone 16
+p0095,0,gemini: khác ốp lưng iPhone 17 Pro Max và iPhone 16 Pro Max
+p0096,1,human: 
+p0097,1,human: 
+p0098,0,gemini: củ sạc khác với kính cường lực
+p0099,0,gemini: chuột không dây Logitech M196 khác với chuột gaming G502 Hero
+p0100,1,gemini: cùng iPhone 18 Pro 512GB
+p0101,1,gemini: cùng Loa Marshall Woburn III
+p0102,1,human: 
+p0103,1,human: 
+p0104,1,gemini: cùng Samsung Galaxy S25 Ultra 12GB/256GB
+p0105,0,gemini: balo khác giá đỡ laptop
+p0106,0,human: 
+p0107,0,gemini: khác loại cổng chuyển USB-C Hub và bộ gộp HDMI
+p0108,0,gemini: khác dung lượng RAM
+p0109,1,human: 
+p0110,1,gemini: cùng mã máy Asus Vivobook 14 X1404MA-EB028W
+p0111,1,human: 
+p0112,1,human: 
+p0113,0,human: 
+p0114,1,gemini: cùng chuột Philips SPK7388
+p0115,0,gemini: khác công suất sạc 45W và 25W
+p0116,0,human: 
+p0117,0,gemini: cổng chuyển đổi khác cáp nối dài HDMI
+p0118,1,human: 
+p0119,1,human: 
+p0120,0,human: 
+p0121,0,human: 
+p0122,0,gemini: dây đeo đồng hồ khác ốp case kèm dây
+p0123,1,human: 
+p0124,1,gemini: cùng iPhone 17 512GB
+p0125,0,gemini: loa karaoke khác kính thông minh
+p0126,0,gemini: khác kết nối Wi-Fi và LTE
+p0127,0,human: 
+p0128,0,gemini: bút trình chiếu khác tai nghe gaming
+p0129,0,gemini: khác đời máy iPhone 17 Pro và iPhone 14
+p0130,0,gemini: khác kích thước và dòng kính cường lực
+p0131,1,gemini: cùng tai nghe Razer BlackShark V2 X
+p0132,0,human: 
+p0133,0,gemini: khác hãng và đời máy iPhone 17 Pro Max và iPhone 14
+p0134,0,human: 
+p0135,0,gemini: khác đời máy Galaxy Z Fold 8 và Fold 4
+p0136,0,human: 
+p0137,0,gemini: khác dòng máy Galaxy Z Fold 8 và S10E
+p0138,1,gemini: cùng Nokia HMD 105 4G
+p0139,1,human: 
+p0140,0,human: 
+p0141,0,gemini: khác đời máy Galaxy S25 Ultra và dòng cũ
+p0142,1,human: 
+p0143,0,gemini: khác dung lượng thẻ nhớ 1TB và dung lượng thấp
+p0144,1,human: 
+p0145,0,human: 
+p0146,0,human: 
+p0147,0,gemini: khác model chuột M650L và M185
+p0148,1,human: 
+p0149,0,gemini: khác model chuột M186 và G309
+p0150,0,human: 
+p0151,1,gemini: cùng MacBook Air M5 13 inch 16GB/512GB
+p0152,0,human: 
+p0153,1,human: 
+p0154,1,gemini: cùng iPhone 18 Pro Max 512GB
+p0155,0,gemini: cáp HDMI và cáp chuyển đổi HDMI to VGA khác loại
+p0156,0,gemini: pin điện thoại khác với miếng dán kính cường lực
+p0157,1,human: 
+p0158,0,gemini: hai ốp lưng khác hãng sản xuất
+p0159,0,gemini: khác model cổng chuyển đổi (Hyperdrive và WIWU)
+p0160,1,human: 
+p0161,0,human: 
+p0162,0,human: 
+p0163,0,gemini: khác hãng sản xuất loa bluetooth
+p0164,0,gemini: khác hãng và loại dây đeo Apple Watch
+p0165,0,gemini: ốp lưng khác với kính cường lực
+p0166,0,human: 
+p0167,1,human: 
+p0168,1,human: 
+p0169,0,gemini: khác hãng tai nghe bluetooth
+p0170,1,gemini: cùng iPhone 17 Pro Max 2TB
+p0171,0,gemini: khác dòng máy laptop Dell
+p0172,0,gemini: bàn phím có dây khác bàn phím cơ không dây
+p0173,1,human: 
+p0174,1,human: 
+p0175,0,gemini: khác model loa JBL (PartyBox Club 120 và Partybox 720)
+p0176,1,human: 
+p0177,0,gemini: khác hãng và loại hub chuyển đổi
+p0178,1,gemini: cùng iPad Air M4 11 inch 5G 128GB
+p0179,1,gemini: cùng Masstel izi T5 plus 4G
+p0180,0,gemini: kính cường lực điện thoại khác bao da
+p0181,0,human: 
+p0182,1,human: 
+p0183,0,human: 
+p0184,1,human: 
+p0185,0,gemini: khác dòng máy điện thoại (S26 FE và S21 Plus/Ultra)
+p0186,1,human: 
+p0187,0,human: 
+p0188,0,gemini: khác dòng máy ốp lưng (S26 FE và đa dòng khác)
+p0189,1,human: 
+p0190,0,gemini: loa bluetooth khác với tai nghe bluetooth
+p0191,0,human: 
+p0192,1,gemini: cùng chuột Logitech M240 Silent Bluetooth
+p0193,0,gemini: khác hãng và model tai nghe
+p0194,1,human: 
+p0195,1,gemini: cùng MacBook Pro 16 inch M5 Pro 24GB/1TB
+p0196,0,human: 
+p0197,0,gemini: khác hãng và dòng ốp lưng
+p0198,0,human: 
+p0199,1,human: 
+p0200,0,gemini: túi chống sốc khác đế nâng laptop
+p0201,1,human: 
+p0202,0,gemini: khác hãng và khác dung lượng pin
+p0203,1,human: 
+p0204,0,gemini: khác dung lượng SSD 512GB và 1TB
+p0205,1,gemini: cùng iPhone 18 Pro 256GB
+p0206,0,gemini: khác dòng chip M5 Pro và M5 thường
+p0207,0,gemini: loa Bluetooth khác bộ thu phát Bluetooth
+p0208,0,gemini: chuột máy tính khác bút trình chiếu
+p0209,1,gemini: cùng laptop Dell 14 DC14250 mã DC4C5386W
+p0210,0,gemini: khác dòng máy Galaxy A18 và S24 Plus
+p0211,1,gemini: cùng Xiaomi Redmi Note 15 Pro 12GB/256GB
+p0212,0,human: 
+p0213,1,human: 
+p0214,1,gemini: cùng tai nghe Sony INZONE H3 MDR-G300
+p0215,0,gemini: khác dung lượng 512GB và 256GB
+p0216,1,human: 
+p0217,1,human: 
+p0218,1,human: 
+p0219,0,gemini: khác hãng và loại tai nghe SoundPEATS và Shokz
+p0220,1,human: 
+p0221,0,human: 
+p0222,1,gemini: cùng chuột có dây Logitech M90
+p0223,0,gemini: khác cấu hình Core 5 và Core 7
+p0224,0,gemini: Apple Watch Series 11 khác Apple Watch Ultra 3
+p0225,0,gemini: khác đời máy và dung lượng RAM
+p0226,0,gemini: tai nghe Bluetooth khác bộ giải mã DAC
+p0227,1,gemini: cùng chuột không dây Logitech M331
+p0228,0,gemini: khác hãng và phân khúc tai nghe Baseus và Sony
+p0229,0,gemini: JBL Pulse khác JBL Go
+p0230,1,human: 
+p0231,0,gemini: khác dòng máy Samsung S25 FE và dòng Galaxy A
+p0232,0,gemini: khác hãng ốp lưng PITAKA và Nillkin
+p0233,0,gemini: khác đời chip và cấu hình MacBook Pro
+p0234,0,gemini: khác hãng và loại tai nghe
+p0235,0,gemini: khác đời máy iPhone 17 Pro Max và iPhone 14 Pro Max
+p0236,1,gemini: cùng điện thoại HMD 105 4G
+p0237,0,human: 
+p0238,1,human: 
+p0239,0,human: 
+p0240,1,gemini: cùng vòng đeo tay Huawei Band 11 Pro
+p0241,1,gemini: cùng Samsung Galaxy A18 6GB/128GB
+p0242,1,gemini: cùng MacBook Air M5 13 inch 16GB/512GB
+p0243,0,human: 
+p0244,1,gemini: cùng iPad A16 Wifi 128GB
+p0245,1,gemini: cùng MacBook Air M5 13 inch 16GB/512GB
+p0246,0,gemini: bàn phím Havit khác bàn phím Logitech
+p0247,0,gemini: khác dung lượng 256GB và 512GB
+p0248,0,human: 
+p0249,1,human: 
+p0250,1,gemini: cùng laptop HP Victus 15-FA2451TX mã D17WPPA
+p0251,0,human: 
+p0252,0,human: 
+p0253,1,gemini: cùng MacBook Pro 14 M5 16GB/1TB
+p0254,1,human: 
+p0255,0,gemini: khác model (Izi 16 và Fami 12)
+p0256,0,gemini: dây đeo đồng hồ so với miếng dán màn hình
+p0257,0,human: 
+p0258,0,gemini: khác dòng sản phẩm (iPad Pro và iPad Mini)
+p0259,0,human: 
+p0260,1,gemini: cùng chuột Logitech Signature M650
+p0261,0,gemini: kính cường lực điện thoại so với cáp HDMI
+p0262,0,gemini: khác đời máy iPhone (15 Pro Max và 18 Pro Max)
+p0263,1,human: 
+p0264,0,human: 
+p0265,0,human: 
+p0266,0,gemini: dịch vụ thay màn hình so với kính cường lực
+p0267,0,gemini: khác hãng hoặc loại ốp lưng
+p0268,0,gemini: khác hãng và loại bàn phím
+p0269,0,gemini: khác dòng và kích thước đồng hồ (SE 3 40mm và Series 11 46mm)
+p0270,0,gemini: dây đồng hồ titan chính hãng so với dây da hãng khác
+p0271,0,gemini: khác thương hiệu và model micro
+p0272,1,gemini: cùng Samsung Galaxy A17 LTE 8GB/128GB
+p0273,0,gemini: khác dòng laptop Aspire Go (14 inch và 15 inch)
+p0274,1,gemini: cùng iPhone Air 256GB
+p0275,1,gemini: cùng HONOR 600 8GB/256GB
+p0276,0,human: 
+p0277,0,gemini: khác thương hiệu và model tai nghe bluetooth
+p0278,1,gemini: cùng laptop Acer Aspire Lite 14 AL14-44P-R0SP
+p0279,1,human: 
+p0280,1,human: 
+p0281,1,human: 
+p0282,0,human: 
+p0283,0,human: 
+p0284,1,human: 
+p0285,1,gemini: cùng Samsung Galaxy Z Flip8 5G 12GB/256GB
+p0286,1,human: 
+p0287,0,gemini: khác cấu hình RAM và bộ nhớ (32GB/4TB và 24GB/1TB)
+p0288,0,gemini: khác hãng và dòng điện thoại (Xiaomi và vivo)
+p0289,0,human: 
+p0290,1,gemini: cùng laptop ASUS Zenbook 14 UX3405CA-ST1713W
+p0291,1,human: 
+p0292,0,human: 
+p0293,0,human: 
+p0294,1,human: 
+p0295,0,gemini: khác kích thước màn hình (15 inch và 13 inch)
+p0296,1,gemini: cùng Apple Watch SE 3 GPS + Cellular 40mm
+p0297,0,gemini: khác dung lượng RAM (12GB và 8GB)
+p0298,0,human: 
+p0299,0,gemini: khác đời máy tính bảng (Tab A7 Lite và Tab S7)
+p0300,0,human: 
+p0301,1,gemini: cùng MacBook Pro 14 inch M5 24GB/1TB
+p0302,0,gemini: khác model loa
+p0303,1,gemini: cùng OPPO Find X9s 12GB 256GB
+p0304,1,human: 
+p0305,0,gemini: miếng dán một sản phẩm so với combo nhiều máy
+p0306,1,human: 
+p0307,1,human: 
+p0308,1,gemini: cùng iPhone 17 Pro 1TB
+p0309,0,gemini: khác loại phụ kiện và kích thước
+p0310,0,gemini: loa bluetooth khác chuột máy tính
+p0311,1,gemini: cùng Masstel Izi 16 4G
+p0312,1,gemini: cùng Samsung Galaxy Z Fold8 Ultra 5G 12GB/512GB
+p0313,0,gemini: khác dung lượng RAM/ROM (6GB/256GB và 4GB/128GB)
+p0314,1,gemini: cùng Apple Watch Ultra 4 GPS + Cellular 49mm
+p0315,1,human: 
+p0316,1,human: 
+p0317,1,gemini: cùng Xiaomi Redmi A7 Pro 4GB/64GB
+p0318,0,human: 
+p0319,0,gemini: kính cường lực màn hình khác bao da
+p0320,0,human: 
+p0321,0,gemini: khác hãng và loại tai nghe
+p0322,1,gemini: cùng Apple Watch Ultra 3 GPS + Cellular 49mm
+p0323,1,gemini: cùng Apple Watch SE 3 GPS 40mm
+p0324,0,gemini: khác loại dây đeo Apple Watch
+p0325,1,human: 
+p0326,0,human: 
+p0327,1,gemini: cùng OPPO A6c 4GB/128GB
+p0328,0,gemini: khác mã cấu hình laptop
+p0329,0,human: 
+p0330,0,human: 
+p0331,0,gemini: kính cường lực màn hình khác bao da
+p0332,0,gemini: ốp lưng S25 Ultra khác bao da dòng Note
+p0333,1,gemini: cùng laptop Acer Aspire Lite 14 AL14-44P-R0SP
+p0334,0,gemini: khác mã model laptop Lenovo IdeaPad
+p0335,1,gemini: cùng iPhone 16 Plus 128GB
+p0336,0,gemini: khác đời vòng đeo tay Xiaomi Band
+p0337,0,gemini: khác model laptop Acer
+p0338,0,human: 
+p0339,0,human: 
+p0340,0,human: 
+p0341,0,human: 
+p0342,1,human: 
+p0343,0,gemini: khác dòng loa Marshall Emberton và Acton
+p0344,1,human: 
+p0345,0,gemini: khác hãng chuột gaming MSI và Dareu
+p0346,0,gemini: khác model laptop Dell Inspiron
+p0347,1,gemini: cùng Xiaomi Redmi Note 17 Pro 5G 6GB/256GB
+p0348,1,human: 
+p0349,0,human: 
+p0350,0,human: 
+p0351,0,gemini: khác thương hiệu và loại loa
+p0352,0,human: giá tiền chênh nhiều nên khác dung lượng
+p0353,1,"gemini: cùng Apple Watch SE 3 44mm nhôm, chỉ khác mô tả dây"
+p0354,0,gemini: khác dòng sản phẩm dán màn hình Z Fold7 và A57/A37
+p0355,0,human: 
+p0356,0,human: 
+p0357,1,human: 
+p0358,1,gemini: cùng tai nghe Soundcore K20i
+p0359,0,human: 
+p0360,0,gemini: khác thương hiệu và loại tai nghe
+p0361,0,gemini: khác hãng dây đeo Apple Watch
+p0362,1,human: 
+p0363,1,human: 
+p0364,1,gemini: cùng chuột Logitech M171
+p0365,0,human: 
+p0366,0,gemini: khác mã laptop IdeaPad Slim 5 và Slim 3
+p0367,0,human: 
+p0368,0,gemini: khác dung lượng 1TB và 256GB
+p0369,0,gemini: khác đời máy iPhone 14 Pro và iPhone 12/13 Mini
+p0370,1,gemini: cùng ốp Airpods 3 UNIQ Terra
+p0371,0,gemini: tai nghe khác với loa
+p0372,1,human: 
+p0373,0,gemini: tai nghe khác với loa
+p0374,0,gemini: khác dòng iPhone 16e và iPhone 16
+p0375,1,gemini: cùng cáp Ugreen 50570 USB-C to HDMI
+p0376,0,human: 
+p0377,0,gemini: khác chất liệu vỏ Gốm và Nhôm
+p0378,1,human: 
+p0379,0,gemini: sạc dự phòng khác cáp sạc
+p0380,0,gemini: khác mã laptop ExpertBook P3 và P1
+p0381,0,gemini: HUB USB-C khác cáp HDMI
+p0382,0,gemini: khác mã cổng chuyển HyperDrive
+p0383,0,gemini: tai nghe khác với bàn phím
+p0384,0,human: 
+p0385,0,human: 
+p0386,0,gemini: sạc dự phòng khác cáp sạc
+p0387,0,gemini: iPhone 14 khác iPhone 15
+p0388,0,gemini: khác mã và chuẩn cáp HDMI Ugreen
+p0389,0,gemini: khác thương hiệu và mã router wifi
+p0390,0,gemini: khác thương hiệu chuột gaming
+p0391,1,gemini: cùng bàn phím Logitech K120
+p0392,1,gemini: cùng Xiaomi Redmi A7 3GB/64GB
+p0393,0,gemini: tai nghe không dây khác tai nghe có dây
+p0394,0,gemini: dán màn hình khác pin điện thoại
+p0395,1,gemini: cùng laptop Dell 15 DC15255
+p0396,0,human: chênh giá tiền lớn nên khác bộ nhớ trong
+p0397,1,gemini: cùng MacBook Pro 14 M5 Pro 24GB/2TB
+p0398,0,gemini: khác loại dây đeo Apple Watch
+p0399,0,gemini: khác thương hiệu sạc ô tô
+p0400,0,gemini: khác dung lượng và kết nối di động
+p0401,0,human: 
+p0402,0,gemini: loa Bluetooth và tai nghe khác loại
+p0403,1,human: 
+p0404,1,human: 
+p0405,0,gemini: khác đời máy 14 Pro Max và 13 Pro Max
+p0406,1,gemini: cùng Xiaomi Smart Band 11 NFC
+p0407,0,human: khác loại dây đeo
+p0408,0,human: 
+p0409,0,gemini: khác hãng và dung lượng pin dự phòng
+p0410,1,gemini: cùng chuột Logitech Signature M650
+p0411,1,gemini: cùng tai nghe Sony MDR-EX15AP
+p0412,0,gemini: khác hãng và dòng máy ốp lưng
+p0413,1,human: 
+p0414,0,gemini: khác dòng máy Galaxy A35 và S26 FE
+p0415,1,human: 
+p0416,1,human: 
+p0417,0,human: 
+p0418,0,gemini: khác dòng máy dán màn hình
+p0419,0,gemini: khác model loa Stanmore III và Emberton III
+p0420,0,gemini: miếng dán màn hình khác với dịch vụ thay màn hình
+p0421,0,human: DS Pro và Pro khác nhau
+p0422,1,gemini: cùng MacBook Air 13 inch M5 16GB/1TB
+p0423,0,human: 
+p0424,1,human: 
+p0425,1,gemini: cùng Xiaomi Redmi 17 6GB/256GB
+p0426,0,human: 
+p0427,0,gemini: khác hãng và đời kính cường lực
+p0428,0,gemini: cáp đơn so với combo củ cáp sạc khác hãng
+p0429,0,gemini: cường lực camera khác bao da điện thoại
+p0430,0,gemini: khác cấu hình và giá chênh lệch rất lớn
+p0431,0,human: 
+p0432,1,human: 
+p0433,1,human: 
+p0434,0,human: 
+p0435,0,human: 
+p0436,0,gemini: khác kích thước màn hình 14 inch và 16 inch
+p0437,1,gemini: cùng Samsung Galaxy Tab A11 Wifi 4GB/64GB
+p0438,1,gemini: cùng Xiaomi Smart Band 10 Pro
+p0439,1,human: 
+p0440,0,gemini: loa bluetooth khác tai nghe bluetooth
+p0441,1,human: 
+p0442,0,human: 
+p0443,0,gemini: miếng dán màn hình khác dây đeo đồng hồ
+p0444,1,human: 
+p0445,0,gemini: bút cảm ứng khác ốp bảo vệ bút
+p0446,0,human: 
+p0447,0,gemini: khác loại ốp và dòng máy Z Fold7 và Z Flip 4
+p0448,0,human: 
+p0449,1,gemini: cùng iPad Pro M5 11 inch Wifi 256GB
+p0450,0,human: 
+p0451,0,human: 
+p0452,0,human: chênh giá tiền lớn nên khác dung lượng bộ nhớ trong
+p0453,1,gemini: cùng chuột Logitech MX Master 4
+p0454,0,gemini: khác dòng điện thoại (S26 Plus và dòng A)
+p0455,1,human: 
+p0456,0,gemini: khác phiên bản và dung lượng
+p0457,0,gemini: pin thế hệ mới so với cáp sạc
+p0458,0,gemini: khác dung lượng RAM/ROM và dòng Note
+p0459,0,gemini: khác dòng ốp lưng (S26 Plus và S24)
+p0460,0,gemini: loa bluetooth khác tai nghe chụp tai
+p0461,0,human: 
+p0462,0,gemini: khác loại ốp và dòng máy
+p0463,0,gemini: khác dòng điện thoại và phụ kiện
+p0464,1,gemini: cùng Apple Watch SE 3 GPS + Cellular 44mm nhôm
+p0465,1,human: 
+p0466,1,human: 
+p0467,0,gemini: khác hãng đồng hồ
+p0468,1,gemini: cùng laptop Acer Aspire Lite 14
+p0469,0,human: 
+p0470,0,human: 
+p0471,1,human: 
+p0472,0,human: 
+p0473,1,human: 
+p0474,0,gemini: router Wifi khác bộ phát di động 4G
+p0475,0,human: 2025 khác 2026
+p0476,0,gemini: khác hãng tai nghe
+p0477,1,gemini: cùng Samsung Galaxy Z Fold8 5G 12GB/512GB
+p0478,0,human: 
+p0479,0,human: khác giá nhiều nên khác dung lượng
+p0480,0,gemini: sạc dự phòng khác củ sạc bàn đa cổng
+p0481,0,gemini: khác đời máy (A08 và A07)
+p0482,0,human: 
+p0483,1,gemini: cùng Samsung Galaxy Z Fold8 Ultra 5G 12GB/256GB
+p0484,0,gemini: khác dòng ốp lưng
+p0485,1,human: 
+p0486,0,human: 
+p0487,0,human: 
+p0488,1,human: 
+p0489,0,gemini: khác đời và model điện thoại (Reno15 F và Reno16F)
+p0490,0,gemini: khác đời máy Fold7 và Fold8
+p0491,0,gemini: khác hãng loa
+p0492,1,gemini: cùng ốp lưng MagSafe silicone iPhone 18 Pro Max
+p0493,1,human: 
+p0494,1,human: 
+p0495,1,human: 
+p0496,1,gemini: cùng Apple Watch SE 3 GPS + Cellular 40mm
+p0497,0,human: 
+p0498,1,human: 
+p0499,1,human: 
