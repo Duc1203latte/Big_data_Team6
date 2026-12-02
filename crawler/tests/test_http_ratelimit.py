@@ -1,5 +1,6 @@
 """Test bước 6: token bucket và HttpClient (dùng httpx.MockTransport, không gọi mạng)."""
 
+import json
 import time
 
 import httpx
@@ -119,6 +120,31 @@ async def test_sends_user_agent_and_params():
     assert resp.status_code == 200
     assert server.requests[0].headers["User-Agent"] == UA
     assert server.requests[0].url.params["spid"] == "2"
+
+
+@pytest.mark.asyncio
+async def test_post_sends_json_body():
+    server = Server([200])
+    async with make_client(server) as client:
+        resp = await client.post("https://tiki.vn/api/graphql", json={"query": "{ a }"})
+    assert resp.status_code == 200
+    sent = server.requests[0]
+    assert sent.method == "POST" and sent.headers["User-Agent"] == UA
+    assert json.loads(sent.content) == {"query": "{ a }"}
+    assert sent.headers["content-type"] == "application/json"
+
+
+@pytest.mark.asyncio
+async def test_post_checks_robots_and_retries_like_get():
+    server = Server([429, 200])
+    async with make_client(server) as client:
+        with pytest.raises(RobotsDisallowed):
+            await client.post("https://tiki.vn/api/v2/me/orders", json={})
+        rate_before = client.bucket.rate
+        resp = await client.post("https://tiki.vn/api/graphql", json={"q": 1})
+    assert resp.status_code == 200
+    assert [r.method for r in server.requests] == ["POST", "POST"]      # lần bị cấm không gửi
+    assert client.bucket.rate < rate_before                              # 429 vẫn giảm tốc
 
 
 @pytest.mark.asyncio

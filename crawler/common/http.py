@@ -174,6 +174,21 @@ class HttpClient:
     # ------------------------------------------------------------------
 
     async def get(self, url: str, *, params: dict[str, Any] | None = None) -> httpx.Response:
+        return await self._request("GET", url, params=params)
+
+    async def post(self, url: str, *, json: Any = None) -> httpx.Response:
+        """POST body JSON (API GraphQL của CellphoneS chỉ nhận POST).
+
+        Đi qua đúng các bước như get(): robots.txt, token bucket, retry, phát hiện bị chặn.
+        """
+        return await self._request("POST", url, json=json)
+
+    # ------------------------------------------------------------------
+    # Nội bộ
+    # ------------------------------------------------------------------
+
+    async def _request(self, method: str, url: str, *, params: dict[str, Any] | None = None,
+                       json: Any = None) -> httpx.Response:
         if not await self._allowed_by_robots(url, params):
             raise RobotsDisallowed("disallowed by robots.txt")
 
@@ -188,7 +203,7 @@ class HttpClient:
         try:
             async for attempt in retrying:
                 with attempt:
-                    response = await self._send(url, params)
+                    response = await self._send(method, url, params, json)
                     self._check_status(response)
                     return response
         except RetryableStatus as exc:
@@ -197,15 +212,11 @@ class HttpClient:
             return exc.response
         raise AssertionError("unreachable")     # tenacity luôn return hoặc raise ở trên
 
-    # ------------------------------------------------------------------
-    # Nội bộ
-    # ------------------------------------------------------------------
-
-    async def _send(self, url: str, params: dict[str, Any] | None) -> httpx.Response:
+    async def _send(self, method: str, url: str, params: dict[str, Any] | None, json: Any) -> httpx.Response:
         """Một lần gửi: xin token của sàn rồi gọi mạng, giới hạn số request song song."""
         async with self._semaphore:
             await self.bucket.acquire()
-            return await self._client.get(url, params=params)
+            return await self._client.request(method, url, params=params, json=json)
 
     def _check_status(self, response: httpx.Response) -> None:
         """Phân loại mã trả về; mã cần thử lại thì ném RetryableStatus cho tenacity."""

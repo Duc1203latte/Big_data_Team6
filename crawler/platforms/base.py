@@ -15,9 +15,14 @@ from common.schema import Event, ProductRef, RawResponse
 
 
 class HttpGetter(Protocol):
-    """Thứ gì có hàm get() giống httpx.AsyncClient.get() là dùng được."""
+    """Thứ gì có hàm get() giống httpx.AsyncClient.get() là dùng được.
+
+    post() chỉ sàn nào gọi API bằng POST mới cần (CellphoneS), xem common/http.py.
+    """
 
     async def get(self, url: str, *, params: dict[str, Any] | None = None) -> httpx.Response: ...
+
+    async def post(self, url: str, *, json: Any = None) -> httpx.Response: ...
 
 
 class Platform(ABC):
