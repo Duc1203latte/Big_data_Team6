@@ -10,7 +10,7 @@ p0007,0,human:
 p0008,1,human: 
 p0009,1,human: 
 p0010,1,human: 
-p0011,0,human: 
+p0011,1,human: chỉ khác dây (luật README)
 p0012,1,human: 
 p0013,0,human: năm 2025 và 2026 khác nhau
 p0014,0,human: 36GM và 34NF khác nhau
@@ -126,7 +126,7 @@ p0123,1,human:
 p0124,1,gemini: cùng iPhone 17 512GB
 p0125,0,gemini: loa karaoke khác kính thông minh
 p0126,0,gemini: khác kết nối Wi-Fi và LTE
-p0127,0,human: 
+p0127,1,human: chỉ khác dây (luật README)
 p0128,0,gemini: bút trình chiếu khác tai nghe gaming
 p0129,0,gemini: khác đời máy iPhone 17 Pro và iPhone 14
 p0130,0,gemini: khác kích thước và dòng kính cường lực
@@ -151,7 +151,7 @@ p0148,1,human:
 p0149,0,gemini: khác model chuột M186 và G309
 p0150,0,human: 
 p0151,1,gemini: cùng MacBook Air M5 13 inch 16GB/512GB
-p0152,0,human: 
+p0152,1,human: chỉ khác dây (luật README)
 p0153,1,human: 
 p0154,1,gemini: cùng iPhone 18 Pro Max 512GB
 p0155,0,gemini: cáp HDMI và cáp chuyển đổi HDMI to VGA khác loại
@@ -238,7 +238,7 @@ p0235,0,gemini: khác đời máy iPhone 17 Pro Max và iPhone 14 Pro Max
 p0236,1,gemini: cùng điện thoại HMD 105 4G
 p0237,0,human: 
 p0238,0,human: sửa sau đối chiếu khác 256/512GB
-p0239,0,human: 
+p0239,1,human: chỉ khác dây (luật README)
 p0240,1,gemini: cùng vòng đeo tay Huawei Band 11 Pro
 p0241,1,gemini: cùng Samsung Galaxy A18 6GB/128GB
 p0242,1,gemini: cùng MacBook Air M5 13 inch 16GB/512GB
@@ -282,7 +282,7 @@ p0279,1,human:
 p0280,1,human: 
 p0281,1,human: 
 p0282,0,human: 
-p0283,0,human: 
+p0283,1,human: chỉ khác dây (luật README)
 p0284,0,human: sửa sau đối chiếu: khác 256/128GB
 p0285,1,gemini: cùng Samsung Galaxy Z Flip8 5G 12GB/256GB
 p0286,1,human: 
@@ -339,7 +339,7 @@ p0336,0,gemini: khác đời vòng đeo tay Xiaomi Band
 p0337,0,gemini: khác model laptop Acer
 p0338,0,human: 
 p0339,0,human: 
-p0340,0,human: 
+p0340,1,human: chỉ khác dây (luật README)
 p0341,0,human: 
 p0342,1,human: 
 p0343,0,gemini: khác dòng loa Marshall Emberton và Acton
@@ -375,7 +375,7 @@ p0372,1,human:
 p0373,0,gemini: tai nghe khác với loa
 p0374,0,gemini: khác dòng iPhone 16e và iPhone 16
 p0375,1,gemini: cùng cáp Ugreen 50570 USB-C to HDMI
-p0376,0,human: 
+p0376,1,human: chỉ khác dây (luật README)
 p0377,0,gemini: khác chất liệu vỏ Gốm và Nhôm
 p0378,1,human: 
 p0379,0,gemini: sạc dự phòng khác cáp sạc
@@ -384,7 +384,7 @@ p0381,0,gemini: HUB USB-C khác cáp HDMI
 p0382,0,gemini: khác mã cổng chuyển HyperDrive
 p0383,0,gemini: tai nghe khác với bàn phím
 p0384,0,human: 
-p0385,0,human: 
+p0385,1,human: chỉ khác dây (luật README)
 p0386,0,gemini: sạc dự phòng khác cáp sạc
 p0387,0,gemini: iPhone 14 khác iPhone 15
 p0388,0,gemini: khác mã và chuẩn cáp HDMI Ugreen
@@ -406,7 +406,7 @@ p0403,1,human:
 p0404,1,human: 
 p0405,0,gemini: khác đời máy 14 Pro Max và 13 Pro Max
 p0406,1,gemini: cùng Xiaomi Smart Band 11 NFC
-p0407,0,human: khác loại dây đeo
+p0407,1,human: chỉ khác dây (luật README)
 p0408,0,human: 
 p0409,0,gemini: khác hãng và dung lượng pin dự phòng
 p0410,1,gemini: cùng chuột Logitech Signature M650
@@ -425,7 +425,7 @@ p0422,1,gemini: cùng MacBook Air 13 inch M5 16GB/1TB
 p0423,0,human: 
 p0424,1,human: 
 p0425,1,gemini: cùng Xiaomi Redmi 17 6GB/256GB
-p0426,0,human: 
+p0426,1,human: chỉ khác dây (luật README)
 p0427,0,gemini: khác hãng và đời kính cường lực
 p0428,0,gemini: cáp đơn so với combo củ cáp sạc khác hãng
 p0429,0,gemini: cường lực camera khác bao da điện thoại
@@ -470,7 +470,7 @@ p0467,0,gemini: khác hãng đồng hồ
 p0468,1,gemini: cùng laptop Acer Aspire Lite 14
 p0469,0,human: 
 p0470,0,human: 
-p0471,1,human: 
+p0471,0,"human: khác model Powermax/Powersmart+, giá gấp đôi"
 p0472,0,human: 
 p0473,1,human: 
 p0474,0,gemini: router Wifi khác bộ phát di động 4G
@@ -496,6 +496,6 @@ p0493,1,human:
 p0494,1,human: 
 p0495,1,human: 
 p0496,1,gemini: cùng Apple Watch SE 3 GPS + Cellular 40mm
-p0497,0,human: 
+p0497,1,human: chỉ khác dây (luật README)
 p0498,1,human: 
 p0499,1,human: 
