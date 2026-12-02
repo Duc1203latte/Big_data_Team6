@@ -121,8 +121,45 @@ def cohen_kappa(a: pd.Series, b: pd.Series) -> float:
     return float("nan") if pe == 1 else (po - pe) / (1 - pe)
 
 
+def recompute_rules(key: pd.DataFrame, gold_root: Path) -> pd.DataFrame:
+    """Tính lại mọi luật (CHECKS) và matched cho các cặp trong pairs_key bằng code luật HIỆN TẠI.
+
+    Dùng khi đổi hoặc thêm luật sau khi đã gán nhãn: không cần lấy mẫu hay gán lại, vì tầng và trọng số
+    chỉ phụ thuộc cách lấy mẫu lúc đầu. brand, RAM, dung lượng (có thể lấy từ specs), giá đọc từ
+    product_master; variants, model_nums, chip, chip_tier, size_mm tính lại từ name_clean giống add_features
+    của entity_resolution, để đổi product_text cũng được đánh giá. ok_score/matched theo ngưỡng 0,85 chỉ để
+    tham khảo: evaluate tự quét ngưỡng.
+    """
+    from common import entity_rules as er
+    from common import product_text as pt
+
+    cols = ["product_key", "name_clean", "brand", "ram_gb", "storage_gb", "price_median"]
+    m = DeltaTable(str(gold_root / "product_master")).to_pandas(columns=cols).set_index("product_key")
+    missing = (set(key["key_a"]) | set(key["key_b"])) - set(m.index)
+    if missing:
+        raise SystemExit(f"{len(missing)} product_key không có trong {gold_root}/product_master, vd {sorted(missing)[:3]}")
+
+    def feats(k: str) -> dict:
+        r = m.loc[k]
+        return {"brand": r["brand"], "ram_gb": r["ram_gb"], "storage_gb": r["storage_gb"],
+                "variants": pt.variant_tokens(r["name_clean"]), "model_nums": pt.model_numbers(r["name_clean"]),
+                "chip": pt.chip_config(r["name_clean"]), "chip_tier": pt.chip_tier(r["name_clean"]),
+                "size_mm": pt.case_size_mm(r["name_clean"]), "price_median": r["price_median"]}
+
+    rows = [er.check_pair(feats(a), feats(b), float(s), 0.85)
+            for a, b, s in key[["key_a", "key_b", "score"]].itertuples(index=False)]
+    out = key.drop(columns=[c for c in (*CHECKS, "matched") if c in key.columns])
+    return pd.concat([out.reset_index(drop=True), pd.DataFrame(rows)], axis=1)
+
+
 def evaluate(args: argparse.Namespace) -> None:
     key = pd.read_csv(args.labels / "pairs_key.csv")
+    if args.gold_root is not None:
+        key = recompute_rules(key, args.gold_root)
+        print(f"Đã tính lại luật từ {args.gold_root}/product_master")
+    absent = [c for c in CHECKS if c not in key.columns]
+    if absent:
+        raise SystemExit(f"pairs_key.csv thiếu cột {absent} (luật mới): chạy lại với --gold-root datalake_local/gold")
     lab = _labels(args.labels)
 
     # Độ đồng thuận trên các cặp chung (từng đôi người gán)
@@ -156,7 +193,9 @@ def evaluate(args: argparse.Namespace) -> None:
                      "pairs_predicted": int(pred.sum())})
     curve = pd.DataFrame(rows)
     ok = curve[curve["precision"] >= args.target_precision]
-    best = ok.sort_values(["recall", "threshold"], ascending=[False, True]).iloc[0] if len(ok) else None
+    # Recall cao nhất; hoà thì precision cao hơn, rồi ngưỡng CAO hơn (cùng số đo thì chọn ngưỡng an toàn hơn)
+    best = (ok.sort_values(["recall", "precision", "threshold"], ascending=[False, False, False]).iloc[0]
+            if len(ok) else None)
 
     # Luật nào loại oan cặp đúng (nhãn 1 nhưng máy loại)
     missed = df[(df["label"] == 1) & ~df["matched"]]
@@ -196,6 +235,8 @@ def main(argv: list[str] | None = None) -> None:
     e = sub.add_parser("evaluate", help="đọc nhãn, tính precision/recall, chọn ngưỡng")
     e.add_argument("--labels", type=Path, default=Path("labeling"))
     e.add_argument("--target-precision", type=float, default=0.9)
+    e.add_argument("--gold-root", type=Path, default=None,
+                   help="tính lại luật từ <gold-root>/product_master bằng code luật hiện tại (sau khi đổi luật)")
     args = ap.parse_args(argv)
     (sample if args.cmd == "sample" else evaluate)(args)
 

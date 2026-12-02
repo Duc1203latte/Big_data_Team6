@@ -104,8 +104,13 @@ Partition theo `date`. Job ghi lại đúng những ngày được chạy (Delta
 ## 4. `er_candidates`: cặp ứng viên của entity_resolution
 
 Mọi cặp Qdrant tìm ra có cosine ≥ 0,6, kèm kết quả từng luật (`ok_score`, `ok_brand`, `ok_storage`, `ok_ram`,
-`ok_variant`, `ok_model`, `ok_chip`, `ok_price`), `matched` (qua mọi luật) và `clustered` (cuối cùng cùng cụm).
-Dùng cho bước gán nhãn (`jobs/er_labeling.py`) và để giải thích vì sao hai sản phẩm không được ghép.
+`ok_variant`, `ok_model`, `ok_chip`, `ok_price`, `ok_size`), `matched` (qua mọi luật) và `clustered` (cuối cùng
+cùng cụm). Dùng cho bước gán nhãn (`jobs/er_labeling.py`) và để giải thích vì sao hai sản phẩm không được ghép.
+
+Thay đổi 03/12/2026: thêm cột `ok_size` (cỡ mặt đồng hồ 38-49mm phải trùng khi cả hai tên đều ghi). Bảng này
+không nằm trong hợp đồng với thành viên 3, 4 (họ dùng `product_master`, `price_baseline`, ClickHouse, Redis);
+các bảng đó giữ nguyên cột. Ngưỡng vẫn 0,85, nhưng một số cụm (đồng hồ khác cỡ, OPPO Reno F, Galaxy Edge,
+Redmi Note) tách ra nên `master_id` của chúng đổi.
 
 ## 5. ClickHouse (database `bigdata`)
 

@@ -12,10 +12,12 @@ Một cặp ứng viên (A, B) do Qdrant tìm ra (cùng category, khác sàn) ch
     ok_chip     cả hai tên ghi số nhân CPU/GPU -> bằng nhau (MacBook M5 10CPU/8GPU ≠ 10CPU/10GPU), và cả hai
                 có dòng chip Apple M -> bằng nhau (M5 ≠ M5 Pro)
     ok_price    cả hai có giá -> max/min <= 1.5 (lưới an toàn: máy 24tr không thể là ốp 590k)
+    ok_size     cả hai tên ghi cỡ mặt 38-49mm -> có ít nhất một cỡ chung (Apple Watch 42mm ≠ 46mm, 40mm ≠ 44mm).
+                Thêm ngày 03/12/2026: gán nhãn 500 cặp cho thấy đây là lỗi ghép nhầm chính ở ngưỡng 0,85.
 
 Gom cụm: duyệt các cặp đã qua luật theo điểm giảm dần, chỉ gộp hai cụm khi
   - tập sàn của chúng không giao nhau (mỗi cụm tối đa 1 sản phẩm mỗi sàn), và
-  - các thuộc tính đã biết (dung lượng, RAM, chip) của cả hai cụm vẫn thống nhất.
+  - các thuộc tính đã biết (dung lượng, RAM, chip, cỡ mặt) của cả hai cụm vẫn thống nhất.
 Điều kiện thứ hai chặn lỗi bắc cầu: fptshop "Xiaomi 17T 12GB" (không ghi dung lượng) khớp được cả bản 256GB
 lẫn 512GB của hai sàn khác, nhưng hai bản đó không được vào chung một cụm.
 """
@@ -28,8 +30,9 @@ from dataclasses import dataclass
 
 STORAGE_PRICE_TOLERANCE = 0.15   # thiếu dung lượng một bên: giá chênh tối đa 15% mới coi là cùng bản
 MAX_PRICE_RATIO = 1.5            # giá hai bên chênh quá 1.5 lần thì không phải cùng sản phẩm
-CHECKS = ("ok_score", "ok_brand", "ok_storage", "ok_ram", "ok_variant", "ok_model", "ok_chip", "ok_price")
-CLUSTER_ATTRS = ("storage_gb", "ram_gb", "chip", "chip_tier")   # phải thống nhất trong cả cụm
+CHECKS = ("ok_score", "ok_brand", "ok_storage", "ok_ram", "ok_variant", "ok_model", "ok_chip", "ok_price",
+          "ok_size")
+CLUSTER_ATTRS = ("storage_gb", "ram_gb", "chip", "chip_tier", "size_mm")   # phải thống nhất trong cả cụm
 
 
 def _known(v) -> bool:
@@ -50,7 +53,8 @@ def price_ratio(a, b) -> float | None:
 
 
 def check_pair(a: Mapping, b: Mapping, score: float, threshold: float) -> dict[str, bool]:
-    """a, b: brand, storage_gb, ram_gb, variants (set), model_nums (set), price_median."""
+    """a, b: brand, storage_gb, ram_gb, variants (set), model_nums (set), chip (set), chip_tier, size_mm (set),
+    price_median. Khoá thiếu được coi là chưa biết (không ràng buộc)."""
     ratio = price_ratio(a.get("price_median"), b.get("price_median"))
 
     sa, sb = a.get("storage_gb"), b.get("storage_gb")
@@ -65,6 +69,7 @@ def check_pair(a: Mapping, b: Mapping, score: float, threshold: float) -> dict[s
     ma, mb = frozenset(a.get("model_nums") or ()), frozenset(b.get("model_nums") or ())
     ca, cb = frozenset(a.get("chip") or ()), frozenset(b.get("chip") or ())
     ba, bb = a.get("brand"), b.get("brand")
+    za, zb = frozenset(a.get("size_mm") or ()), frozenset(b.get("size_mm") or ())
     checks = {
         "ok_score": score >= threshold,
         "ok_brand": _known(ba) and _known(bb) and ba == bb,
@@ -75,6 +80,7 @@ def check_pair(a: Mapping, b: Mapping, score: float, threshold: float) -> dict[s
         "ok_chip": (not (ca and cb) or ca == cb)
                    and (not (a.get("chip_tier") and b.get("chip_tier")) or a["chip_tier"] == b["chip_tier"]),
         "ok_price": ratio is None or ratio <= MAX_PRICE_RATIO,
+        "ok_size": not (za and zb) or bool(za & zb),
     }
     checks["matched"] = all(checks[c] for c in CHECKS)
     return checks
@@ -98,7 +104,7 @@ def cluster_attrs(product: Mapping) -> dict:
     out = {}
     for a in CLUSTER_ATTRS:
         v = product.get(a)
-        if a == "chip":
+        if a in ("chip", "size_mm"):
             v = frozenset(v) if v else None
         elif a == "chip_tier":
             v = v or None

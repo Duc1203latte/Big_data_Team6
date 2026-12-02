@@ -105,3 +105,27 @@ def test_chip_tier_rule():
     a = prod(brand="apple", models=("14", "m5"), price=64_990_000) | {"chip_tier": "m5pro"}
     b = prod(brand="apple", models=("14", "m5"), price=57_190_000) | {"chip_tier": "m5"}
     assert not check_pair(a, b, 0.97, 0.85)["ok_chip"]
+
+
+def test_size_rule():
+    # Apple Watch Series 12 42mm và 46mm: tên, giá gần nhau, cosine cao nhưng khác cỡ mặt
+    a = prod(models=("12",), price=11_090_000) | {"size_mm": {"42"}}
+    b = prod(models=("12",), price=11_490_000) | {"size_mm": {"46"}}
+    c = prod(models=("12",), price=11_300_000)                               # tên không ghi cỡ
+    strap = prod(models=("12",), price=11_490_000) | {"size_mm": {"42", "46"}}
+    assert not check_pair(a, b, 0.94, 0.85)["ok_size"]
+    assert not check_pair(a, b, 0.94, 0.85)["matched"]
+    assert check_pair(a, c, 0.94, 0.85)["ok_size"]                           # thiếu một bên: không ràng buộc
+    assert check_pair(a, strap, 0.94, 0.85)["ok_size"]                       # có cỡ chung
+    assert check_pair(a, dict(a), 0.99, 0.85)["matched"]
+
+
+def test_cluster_blocks_transitive_size_conflict():
+    # "Apple Watch Series 12" không ghi cỡ khớp cả bản 42mm lẫn 46mm: hai bản đó không được chung cụm
+    platform_of = {"fpt:s12": "fptshop", "tgdd:s12-42": "tgdd", "cps:s12-46": "cellphones"}
+    attrs = {"fpt:s12": cluster_attrs({}),
+             "tgdd:s12-42": cluster_attrs({"size_mm": frozenset({"42"})}),
+             "cps:s12-46": cluster_attrs({"size_mm": frozenset({"46"})})}
+    matches = [Match("fpt:s12", "tgdd:s12-42", 0.95, 1.01), Match("fpt:s12", "cps:s12-46", 0.94, 1.02)]
+    out = cluster(platform_of, matches, attrs)
+    assert out["tgdd:s12-42"]["master_id"] != out["cps:s12-46"]["master_id"]

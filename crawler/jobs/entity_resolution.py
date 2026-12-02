@@ -180,6 +180,7 @@ def add_features(products: pd.DataFrame) -> pd.DataFrame:
     df["model_nums"] = [pt.model_numbers(c) for c in df["name_clean"]]
     df["chip"] = [pt.chip_config(c) for c in df["name_clean"]]
     df["chip_tier"] = [pt.chip_tier(c) for c in df["name_clean"]]
+    df["size_mm"] = [pt.case_size_mm(c) for c in df["name_clean"]]
     return df
 
 def embed_text(brand: str | None, name_clean: str) -> str:
@@ -277,7 +278,8 @@ def find_candidates(products: pd.DataFrame, vectors: np.ndarray, qdrant_path: st
 def apply_rules(pairs: pd.DataFrame, products: pd.DataFrame, threshold: float) -> pd.DataFrame:
     """(E) Thêm price_ratio và một cột cho mỗi luật (ok_score ... ok_price) cùng cột matched."""
     info = products.set_index("product_key")[
-        ["brand", "storage_gb", "ram_gb", "variants", "model_nums", "chip", "chip_tier", "price_median"]].to_dict("index")
+        ["brand", "storage_gb", "ram_gb", "variants", "model_nums", "chip", "chip_tier", "size_mm",
+         "price_median"]].to_dict("index")
     rows = []
     for a, b, score in pairs[["key_a", "key_b", "score"]].itertuples(index=False):
         pa, pb = info[a], info[b]

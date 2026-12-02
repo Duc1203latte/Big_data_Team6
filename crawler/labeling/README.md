@@ -32,3 +32,17 @@ python -m jobs.er_labeling evaluate --labels labeling --target-precision 0.9
 
 Ghi `labeling/report.md` (precision, recall theo ngưỡng, ngưỡng đề xuất, Cohen kappa) và `threshold_curve.csv`.
 Sau đó chạy lại `entity_resolution` với `--threshold <ngưỡng đề xuất>` (và sửa ngưỡng mặc định trong DAG).
+
+## Kết quả (03/12/2026)
+
+Cách gán thực tế khác kế hoạch: Gemini gán 500 cặp (2 lần chạy), thành viên 2 xem tay 213 cặp
+(`jobs/er_llm_label.py` lệnh `review`, `merge`). Nhãn cuối: `labeler_final.csv`; 4 file gốc trong `original/`.
+
+Sau khi thêm luật cỡ mặt đồng hồ (`ok_size`) và hậu tố `f`, `edge`, `note`, đánh giá lại không cần gán thêm:
+
+```bash
+python -m jobs.er_labeling evaluate --labels labeling --target-precision 0.9 --gold-root datalake_local/gold
+```
+
+`--gold-root` tính lại mọi luật cho 500 cặp bằng code hiện tại (tầng, trọng số giữ nguyên).
+Ngưỡng giữ **0,85**: precision 90,2%, recall 94,5%. Chi tiết và phương pháp: `report.md`.

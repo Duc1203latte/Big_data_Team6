@@ -7,6 +7,7 @@ trước, rồi mới sửa code. Mục tiêu: ít nhất ~20 ca.
 import pytest
 
 from common.product_text import (
+    case_size_mm,
     chip_config,
     chip_tier,
     clean_name,
@@ -102,14 +103,36 @@ def test_coarse_category(category_raw, name, expected):
         ("iphone 16 pro max 512gb", {"pro", "max"}),
         ("iphone 16 128gb", set()),
         ("iphone 16e 128gb", set()),  # "16e" là số đời máy, xem test_model_numbers
-        ("xiaomi redmi note 15 pro+ 5g 12gb/256gb", {"pro", "plus", "5g"}),
+        ("xiaomi redmi note 15 pro+ 5g 12gb/256gb", {"note", "pro", "plus", "5g"}),
         ("samsung galaxy s24 fe 5g", {"fe", "5g"}),
         ("iphone 15 promax", {"pro", "max"}),
         ("macbook air 13 m5 2026 10cpu/8gpu/16gb/512gb", {"air"}),
+        # thêm 03/12/2026 từ cặp ghép nhầm khi gán nhãn
+        ("oppo reno15 f 5g 12gb/256gb", {"f", "5g"}),
+        ("samsung galaxy s25 edge 5g", {"edge", "5g"}),
+        ("xiaomi redmi note 17 4gb 128gb", {"note"}),
+        ("asus tuf gaming f16 fx607vjr", set()),            # "f16" là số đời, không phải hậu tố "f"
     ],
 )
 def test_variant_tokens(clean, expected):
     assert variant_tokens(clean) == frozenset(expected)
+
+
+@pytest.mark.parametrize(
+    "clean, expected",
+    [
+        ("apple watch series 12 gps + cellular 42mm viền titanium dây milan", {"42"}),
+        ("apple watch se 3 gps 40 mm", {"40"}),
+        ("garmin fenix 8 sapphire amoled titanium 47mm", {"47"}),
+        ("dây đeo apple watch 44/45/46mm", {"46"}),            # chỉ số đứng ngay trước "mm"
+        ("apple watch series 12 viền nhôm dây cao su", set()),  # không ghi cỡ
+        ("cường lực dày 0.33mm", set()),                       # ngoài 38-49
+        ("ốp lưng 2.45mm", set()),                             # "45" sau dấu chấm không tính
+        ("loa bluetooth 140mm", set()),
+    ],
+)
+def test_case_size_mm(clean, expected):
+    assert case_size_mm(clean) == frozenset(expected)
 
 @pytest.mark.parametrize(
     "clean, expected",

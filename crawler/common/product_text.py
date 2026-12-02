@@ -143,8 +143,10 @@ _DEVICE_RE = re.compile(r"^(?:" + "|".join(re.escape(p) for p in DEVICE_PREFIXES
 # Bỏ "(...)" hoặc "[...]" ở ĐẦU tên: "(IPHONE 13) Ốp lưng..." -> "Ốp lưng..."
 _LEAD_BRACKET_RE = re.compile(r"^\s*[\(\[][^\)\]]*[\)\]]\s*")
 
-# TODO B5: hậu tố phân biệt model
-VARIANT_WORDS: set[str] = {"pro", "max", "plus", "ultra", "mini", "lite", "fe", "air", "5g", "4g", "lte"}
+# B5: hậu tố phân biệt model. "f", "edge", "note" thêm ngày 03/12/2026 từ kết quả gán nhãn 500 cặp
+# (OPPO Reno15 F ≠ Reno15, Galaxy S25 Edge ≠ S25, Redmi Note 17 ≠ Redmi 17); không loại oan cặp đúng nào.
+VARIANT_WORDS: set[str] = {"pro", "max", "plus", "ultra", "mini", "lite", "fe", "air", "5g", "4g", "lte",
+                           "f", "edge", "note"}
 
 # Tách từ theo dấu cách hoặc "/" ("8gb/128gb" -> "8gb", "128gb")
 _TOKEN_SPLIT_RE = re.compile(r"[\s/]+")
@@ -279,9 +281,9 @@ def coarse_category(category_raw: str | None, name: str) -> str:
 
 def variant_tokens(clean: str) -> frozenset[str]:
     """B5. Tập hậu tố model từ tên ĐÃ clean_name: pro, max, plus ("+" -> plus), ultra, mini,
-    lite, fe, 5g, lte, và hậu tố dính số như "16e".
+    lite, fe, f, edge, note, 5g, lte. Hậu tố dính số như "16e" không tính ở đây (xem model_numbers).
 
-    Vd: "iphone 16 pro max 512gb" -> {"pro", "max"}; "redmi note 15 pro+ 5g" -> {"pro", "plus", "5g"}
+    Vd: "iphone 16 pro max 512gb" -> {"pro", "max"}; "redmi note 15 pro+ 5g" -> {"note", "pro", "plus", "5g"}
     """
     s = clean.replace("+", " plus ").replace("promax", "pro max")
     return frozenset(t for t in _TOKEN_SPLIT_RE.split(s) if t in VARIANT_WORDS)
@@ -322,3 +324,18 @@ def chip_tier(clean: str) -> str | None:
     """
     m = _CHIP_TIER_RE.search(clean)
     return f"m{m.group(1)}{m.group(2) or ''}" if m else None
+
+
+# B9: cỡ mặt đồng hồ 38-49mm ("Apple Watch Series 12 42mm" khác "46mm"; Garmin 43mm khác 47mm).
+# Không bắt "1.5mm", "140mm" nhờ (?<![\d.]) và giới hạn 38-49.
+_CASE_SIZE_RE = re.compile(r"(?<![\d.])(3[89]|4[0-9])\s*mm\b")
+
+
+def case_size_mm(clean: str) -> frozenset[str]:
+    """B9. Các cỡ mặt 38-49mm trong tên ĐÃ clean_name, vd {"42"}. Rỗng nếu tên không ghi.
+
+    Luật ghép (khâu E): cả hai tên đều ghi thì phải có ít nhất một cỡ chung (dây đeo ghi nhiều cỡ vẫn khớp
+    được đồng hồ của một trong các cỡ đó). Màng loa tai nghe "40mm" cũng bị bắt, nhưng chỉ loại cặp khi hai
+    bên ghi hai cỡ khác nhau, khi đó vốn là hai sản phẩm khác nhau.
+    """
+    return frozenset(_CASE_SIZE_RE.findall(clean))

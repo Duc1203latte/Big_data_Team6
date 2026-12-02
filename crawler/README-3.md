@@ -91,10 +91,11 @@ Bản sao Silver 01–15/11/2026 (3.408.376 dòng price, 11.032 dòng product), 
 | SKU theo dõi sát có baseline `ok` | 5.929 / 6.056 (127 thiếu: SKU mới xuất hiện sau 06/11) |
 | `entity_resolution` | 11.954 sản phẩm, ~1 phút 45 giây (embedding ~85 giây CPU) |
 | Qdrant: 11.954 truy vấn top-10 có lọc | chế độ cục bộ (Python) 687 giây; server Docker vài giây |
-| Cặp ứng viên Qdrant / vượt ngưỡng 0,85 / qua mọi luật | 103.785 / 12.311 / 1.085 |
-| Sản phẩm khớp với ≥ 1 sàn khác | 8,0% tổng; điện thoại 55%, tablet 34%, laptop 25%, đồng hồ 19%, phụ kiện 1,8% |
-| Cụm theo số sàn | 2 sàn: 279, 3 sàn: 81, 4 sàn: 29, 5 sàn: 8 |
-| Ước lượng precision bằng mắt (40 cặp ngẫu nhiên đã ghép) | 40/40 đúng. **Số chính thức: `labeling/report.md` sau khi nhóm gán nhãn** |
+| Cặp ứng viên Qdrant / vượt ngưỡng 0,85 / qua mọi luật | 103.776 / 12.303 / 1.006 (luật cũ: 1.085; `ok_size` loại 498 cặp) |
+| Sản phẩm khớp với ≥ 1 sàn khác | 7,9% tổng; điện thoại 54%, tablet 34%, laptop 25%, đồng hồ 18%, phụ kiện 1,8% |
+| Cụm theo số sàn | 2 sàn: 277, 3 sàn: 82, 4 sàn: 27, 5 sàn: 8 |
+| Precision / recall chính thức (500 cặp, trọng số theo tầng, ngưỡng 0,85) | **90,2% / 94,5%** (luật cũ 83,3% / 94,5%); xem `labeling/report.md` |
+| `entity_resolution` có luật mới (Qdrant server Docker) | 4 phút 48 giây (máy đang bận; embedding chạy lại từ đầu) |
 | `daily_stats` (15 ngày) | 157.069 dòng `price_batch_daily`, 12.977 `daily_price_stats`, 4.861 `daily_price_spread`, 23 giây |
 
 ## 6. Chỗ khác kế hoạch và lỗi còn biết
@@ -104,7 +105,10 @@ Bản sao Silver 01–15/11/2026 (3.408.376 dòng price, 11.032 dòng product), 
 - **`compact_bronze` không thay file trong `/datalake/bronze`**: Bronze do file sink của Structured Streaming ghi, danh
   sách file nằm trong `_spark_metadata`; thay file sẽ làm `rebuild_silver` lỗi, và README cấm sửa Bronze. Job ghi
   bản gộp (file ~128 MB, đã đối chiếu số dòng) sang `/datalake/bronze_compacted`. Số file nhỏ trong Bronze gốc vẫn tăng.
-- **Precision chính thức chưa có**: cần nhóm gán nhãn `labeling/` rồi chạy `er_labeling evaluate`. Ngưỡng 0,85 hiện là tạm.
+- **Gán nhãn khác kế hoạch**: thay vì 4 người gán tay, dùng Gemini (gemini-3.5-flash-lite, 2 lần chạy, đảo A/B)
+  rồi thành viên 2 xem tay 213 cặp (`labeling/report.md`). Kết quả cho thấy máy ghép nhầm Apple Watch khác cỡ mặt
+  và vài model khác hậu tố, nên thêm luật `ok_size` và hậu tố `f`, `edge`, `note`: ở ngưỡng **0,85 (giữ nguyên)**
+  precision 83,3% → **90,2%**, recall giữ **94,5%** (cách chỉ nâng ngưỡng lên 0,95 cho 93,5% / 74,8%).
 - **Thêm bảng `daily_price_spread`** (kế hoạch gộp chênh giá vào `daily_price_stats`): hai bảng khác đơn vị dòng
   (nhóm sàn-danh mục-thương hiệu và từng sản phẩm), tách ra cho dễ truy vấn.
 - **`master_id` có thể đổi giữa các đêm** khi có sản phẩm mới hoặc đổi ngưỡng (băm từ `product_key` nhỏ nhất của cụm).
