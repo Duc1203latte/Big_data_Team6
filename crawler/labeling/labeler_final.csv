@@ -156,7 +156,7 @@ p0153,1,human:
 p0154,1,gemini: cùng iPhone 18 Pro Max 512GB
 p0155,0,gemini: cáp HDMI và cáp chuyển đổi HDMI to VGA khác loại
 p0156,0,gemini: pin điện thoại khác với miếng dán kính cường lực
-p0157,1,human: 
+p0157,0,human: lệch giá tiền
 p0158,0,gemini: hai ốp lưng khác hãng sản xuất
 p0159,0,gemini: khác model cổng chuyển đổi (Hyperdrive và WIWU)
 p0160,1,human: 
@@ -237,7 +237,7 @@ p0234,0,gemini: khác hãng và loại tai nghe
 p0235,0,gemini: khác đời máy iPhone 17 Pro Max và iPhone 14 Pro Max
 p0236,1,gemini: cùng điện thoại HMD 105 4G
 p0237,0,human: 
-p0238,1,human: 
+p0238,0,human: sửa sau đối chiếu khác 256/512GB
 p0239,0,human: 
 p0240,1,gemini: cùng vòng đeo tay Huawei Band 11 Pro
 p0241,1,gemini: cùng Samsung Galaxy A18 6GB/128GB
@@ -283,7 +283,7 @@ p0280,1,human:
 p0281,1,human: 
 p0282,0,human: 
 p0283,0,human: 
-p0284,1,human: 
+p0284,0,human: sửa sau đối chiếu: khác 256/128GB
 p0285,1,gemini: cùng Samsung Galaxy Z Flip8 5G 12GB/256GB
 p0286,1,human: 
 p0287,0,gemini: khác cấu hình RAM và bộ nhớ (32GB/4TB và 24GB/1TB)
@@ -366,7 +366,7 @@ p0363,1,human:
 p0364,1,gemini: cùng chuột Logitech M171
 p0365,0,human: 
 p0366,0,gemini: khác mã laptop IdeaPad Slim 5 và Slim 3
-p0367,0,human: 
+p0367,1,human: 
 p0368,0,gemini: khác dung lượng 1TB và 256GB
 p0369,0,gemini: khác đời máy iPhone 14 Pro và iPhone 12/13 Mini
 p0370,1,gemini: cùng ốp Airpods 3 UNIQ Terra
