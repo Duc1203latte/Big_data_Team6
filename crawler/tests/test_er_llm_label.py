@@ -7,6 +7,10 @@ from jobs.er_llm_label import PAIR_COLS, load_pairs
 from pydantic import ValidationError
 
 from jobs.er_llm_label import PairLabel, fmt_price, format_batch
+import argparse
+import json
+
+from jobs.er_llm_label import cmd_merge, wilson
 
 
 HEADER = PAIR_COLS + ["label", "note"]
@@ -183,6 +187,7 @@ def test_label_batch_het_luot_thi_bao_loi(tmp_path):
         label_batch(client, batch, "m", max_tries=3, sleep=lambda s: None)
     assert client.calls == 3
 
+
 def test_label_batch_het_quota_ngay_thi_dung_ngay(tmp_path):
     batch = batch_of(tmp_path, ["p1"])
     body = {"error": {"code": 429, "message": "quota", "status": "RESOURCE_EXHAUSTED", "details": [
@@ -191,3 +196,79 @@ def test_label_batch_het_quota_ngay_thi_dung_ngay(tmp_path):
     with pytest.raises(SystemExit):
         label_batch(client, batch, "m", sleep=lambda s: None)
     assert client.calls == 1
+
+
+def write_run(folder, run, labels):
+    """labels: {pair_id: "0"/"1"/"?"} -> labeling/llm_run<run>.jsonl"""
+    with open(folder / f"llm_run{run}.jsonl", "w", encoding="utf-8") as f:
+        for pid, lab in labels.items():
+            f.write(json.dumps({"pair_id": pid, "label": lab, "confidence": "high",
+                                "reason": f"r{run} {pid}", "model": "m"}, ensure_ascii=False) + "\n")
+
+
+def write_hand(folder, name, rows):
+    """rows: [(pair_id, my_label, my_note)]"""
+    pd.DataFrame(rows, columns=["pair_id", "my_label", "my_note"]).to_csv(
+        folder / name, index=False, encoding="utf-8-sig")
+
+
+def make_labeling(tmp_path, p3_label="0"):
+    # p1: Gemini ổn định "1", không xem tay      -> lấy Gemini
+    # p2: Gemini ổn định "0", người sửa thành "1" -> lấy người
+    # p3: Gemini lệch 1/0 (unstable)              -> lấy người, chưa gán thì "?"
+    # p4: spot-check, người gán mù "1"
+    write(tmp_path, "labeler_1.csv", [row("p1"), row("p2")])
+    write(tmp_path, "labeler_2.csv", [row("p3"), row("p4")])
+    write_run(tmp_path, 1, {"p1": "1", "p2": "0", "p3": "1", "p4": "1"})
+    write_run(tmp_path, 2, {"p1": "1", "p2": "0", "p3": "0", "p4": "1"})
+    write_hand(tmp_path, "review.csv", [("p2", "1", "Gemini sai"), ("p3", p3_label, "")])
+    write_hand(tmp_path, "review_blind.csv", [("p4", "1", "")])
+
+
+def run_merge(folder, allow_empty=False):
+    cmd_merge(argparse.Namespace(labels=folder, allow_empty=allow_empty))
+    return pd.read_csv(folder / "labeler_final.csv", dtype=str, encoding="utf-8-sig").set_index("pair_id")
+
+
+def test_merge_nhan_tay_thang_gemini(tmp_path):
+    make_labeling(tmp_path)
+    out = run_merge(tmp_path)
+    assert len(out) == 4
+    assert out["label"].to_dict() == {"p1": "1", "p2": "1", "p3": "0", "p4": "1"}
+    assert out.loc["p1", "note"].startswith("gemini:")
+    assert out.loc["p2", "note"] == "human: Gemini sai"
+
+
+def test_merge_chuyen_file_goc_va_chay_lai_van_dung(tmp_path):
+    make_labeling(tmp_path)
+    first = run_merge(tmp_path)
+    assert (tmp_path / "original" / "labeler_1.csv").exists()
+    assert not (tmp_path / "labeler_1.csv").exists()
+    assert load_pairs(tmp_path)["pair_id"].tolist() == ["p1", "p2", "p3", "p4"]   # vẫn đọc được sau khi chuyển
+    second = run_merge(tmp_path)
+    pd.testing.assert_frame_equal(first, second)
+
+
+def test_merge_o_trong_thi_dung(tmp_path):
+    make_labeling(tmp_path, p3_label="")
+    with pytest.raises(SystemExit):
+        run_merge(tmp_path)
+    assert (tmp_path / "labeler_1.csv").exists()          # lỗi thì KHÔNG chuyển file
+
+
+def test_merge_unstable_chua_gan_thi_la_dau_hoi(tmp_path):
+    make_labeling(tmp_path, p3_label="")
+    out = run_merge(tmp_path, allow_empty=True)
+    assert out.loc["p3", "label"] == "?"
+
+
+def test_merge_nhan_la_thi_dung(tmp_path):
+    make_labeling(tmp_path, p3_label="l")                 # gõ nhầm chữ l thay số 1
+    with pytest.raises(SystemExit):
+        run_merge(tmp_path)
+
+
+def test_wilson():
+    lo, hi = wilson(66, 70)
+    assert 0.85 < lo < 0.87 and 0.97 < hi < 0.98
+    assert math.isnan(wilson(0, 0)[0])

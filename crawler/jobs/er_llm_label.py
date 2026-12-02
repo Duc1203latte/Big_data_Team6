@@ -5,6 +5,8 @@ Chạy từ thư mục crawler/ (đã source .venv/bin/activate và nạp .env):
     python -m jobs.er_llm_label try --n 5                    # Bước 2: gửi thử vài cặp, xem Gemini trả gì
     python -m jobs.er_llm_label label --run 1                # Bước 3: gán 500 cặp -> labeling/llm_run1.jsonl
     python -m jobs.er_llm_label label --run 2                #         lần 2, đảo A/B   -> labeling/llm_run2.jsonl
+    python -m jobs.er_llm_label review                       # Bước 4: chọn cặp xem tay -> review.csv, review_blind.csv
+    python -m jobs.er_llm_label merge                        # Bước 5: gộp nhãn -> labeler_final.csv
 """
 
 from __future__ import annotations
@@ -115,12 +117,18 @@ def ask_gemini(client, batch: pd.DataFrame, model: str = MODEL) -> list[PairLabe
     return resp.parsed
 
 
+def labeler_dir(folder: Path) -> Path:
+    """Nơi chứa 4 file gốc labeler_1..4.csv: labeling/original/ sau khi merge, trước đó là labeling/."""
+    orig = folder / "original"
+    return orig if any(orig.glob("labeler_[0-9].csv")) else folder
+
+
 def load_pairs(folder: Path) -> pd.DataFrame:
     """Đọc labeling/labeler_*.csv, bỏ trùng theo pair_id (30 cặp chung có ở cả 4 file).
 
     Không đọc pairs_key.csv. Giá trống giữ là NaN (không điền 0).
     """
-    files = sorted(folder.glob("labeler_*.csv"))
+    files = sorted(labeler_dir(folder).glob("labeler_[0-9].csv"))
     if not files:
         raise SystemExit(f"no labeler_*.csv in {folder}")
 
@@ -313,6 +321,84 @@ def cmd_review(args: argparse.Namespace) -> None:
     print(f"Tổng cần xem tay: {len(review) + len(blind)}")
 
 
+# ---- Bước 5: gộp nhãn tay + nhãn Gemini thành labeling/labeler_final.csv ----
+
+def wilson(k: int, n: int, z: float = 1.96) -> tuple[float, float]:
+    """Khoảng tin cậy 95% cho tỉ lệ k/n. Ổn hơn p ± 2SE khi p gần 1 và n nhỏ (70 cặp)."""
+    if n == 0:
+        return float("nan"), float("nan")
+    p = k / n
+    d = 1 + z * z / n
+    c = p + z * z / (2 * n)
+    h = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n))
+    return (c - h) / d, (c + h) / d
+
+
+def read_hand(path: Path) -> pd.DataFrame:
+    """Đọc file người gán (review.csv / review_blind.csv), chỉ lấy pair_id, my_label, my_note."""
+    df = pd.read_csv(path, dtype=str, encoding="utf-8-sig", keep_default_na=False)
+    missing = {"pair_id", "my_label", "my_note"} - set(df.columns)
+    if missing:
+        raise SystemExit(f"{path.name}: thiếu cột {sorted(missing)}")
+    df["my_label"] = df["my_label"].str.strip()
+    df["my_note"] = df["my_note"].str.strip()
+    bad = df[~df["my_label"].isin(["", "0", "1", "?"])]
+    if len(bad):
+        raise SystemExit(f"{path.name}: my_label lạ ở {bad['pair_id'].tolist()[:10]}")
+    return df[["pair_id", "my_label", "my_note"]]
+
+
+def cmd_merge(args: argparse.Namespace) -> None:
+    folder = args.labels
+    src = labeler_dir(folder)
+    pairs = load_pairs(folder)
+    runs = join_runs(folder)
+    # Nhãn Gemini chỉ dùng khi 2 lần chạy giống nhau; khác nhau thì "?"
+    runs["gemini"] = np.where(runs["label_1"] == runs["label_2"], runs["label_1"], "?")
+
+    hand = pd.concat([read_hand(folder / "review.csv").assign(source="review"),
+                      read_hand(folder / "review_blind.csv").assign(source="blind")], ignore_index=True)
+    if hand["pair_id"].duplicated().any():
+        raise SystemExit(f"Cặp nằm ở cả 2 file: {hand.loc[hand['pair_id'].duplicated(), 'pair_id'].tolist()[:10]}")
+    unknown = set(hand["pair_id"]) - set(pairs["pair_id"])
+    if unknown:
+        raise SystemExit(f"pair_id không có trong 500 cặp: {sorted(unknown)[:10]}")
+    todo = int((hand["my_label"] == "").sum())
+    if todo and not args.allow_empty:
+        raise SystemExit(f"Còn {todo} cặp chưa điền my_label (thêm --allow-empty nếu cố ý)")
+
+    df = (pairs[["pair_id"]]
+          .merge(runs[["pair_id", "gemini", "reason_1"]], on="pair_id", how="left", validate="1:1")
+          .merge(hand, on="pair_id", how="left", validate="1:1"))
+    if df["gemini"].isna().any():
+        raise SystemExit("Có cặp không có nhãn Gemini")
+    human = df["my_label"].fillna("") != ""
+    df["label"] = np.where(human, df["my_label"], df["gemini"])
+    df["note"] = np.where(human, "human: " + df["my_note"].fillna(""), "gemini: " + df["reason_1"])
+
+    # Tỉ lệ Gemini đúng trên spot-check (cặp ổn định, người gán mù)
+    sc = df[(df["source"] == "blind") & df["my_label"].isin(["0", "1"])]
+    k, n = int((sc["my_label"] == sc["gemini"]).sum()), len(sc)
+    lo, hi = wilson(k, n)
+    rv = df[df["source"] == "review"]
+    print(f"Spot-check: Gemini đúng {k}/{n}" + (f" = {k / n:.1%} (95%: {lo:.1%}–{hi:.1%})" if n else ""))
+    print(f"review.csv: người sửa nhãn Gemini ở {int((rv['my_label'] != rv['gemini']).sum())}/{len(rv)} cặp "
+          f"(tính cả cặp unstable, nơi nhãn Gemini là '?')")
+    print(f"Nguồn nhãn: {int(human.sum())} người, {int((~human).sum())} Gemini; "
+          f"nhãn cuối: {df['label'].value_counts().to_dict()}")
+    if n and k / n < 0.9:
+        print("⚠ Dưới 90%: nên xem tay thêm trước khi chạy evaluate")
+
+    # Chuyển 4 file gốc (chỉ lần đầu) rồi mới ghi file cuối
+    if src == folder:
+        (folder / "original").mkdir(exist_ok=True)
+        for f in sorted(folder.glob("labeler_[0-9].csv")):
+            f.rename(folder / "original" / f.name)
+    out = folder / "labeler_final.csv"
+    df[["pair_id", "label", "note"]].to_csv(out, index=False, encoding="utf-8-sig")
+    print(f"-> {out} ({len(df)} cặp)")
+
+
 def main(argv: list[str] | None = None) -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -338,6 +424,10 @@ def main(argv: list[str] | None = None) -> None:
     r.add_argument("--labels", type=Path, default=Path("labeling"))
     r.add_argument("--spot", type=int, default=SPOT_N)
     r.set_defaults(func=cmd_review)
+    m = sub.add_parser("merge", help="gộp nhãn tay + Gemini -> labeling/labeler_final.csv")
+    m.add_argument("--labels", type=Path, default=Path("labeling"))
+    m.add_argument("--allow-empty", action="store_true", help="cho chạy khi còn ô my_label trống")
+    m.set_defaults(func=cmd_merge)
     args = ap.parse_args(argv)
     args.func(args)
 
