@@ -73,8 +73,10 @@ docker exec namenode rm -r "/tmp/$SILVER_NAME"
   .venv/bin/python - "$WORK/$SILVER_NAME" <<'EOF'
 import sys
 from deltalake import DeltaTable
+# count_rows() chỉ đọc phần đầu (footer) của từng file parquet: ~180 MB RAM, thay vì nạp cả bảng (~2 GB,
+# đã làm Python bị abort lúc 07:31 khi cụm vừa chạy xong job Spark còn giữ RAM)
 for t in ("price", "product"):
-    print(f"  {t}: {DeltaTable(f'{sys.argv[1]}/{t}').to_pyarrow_table().num_rows} dong")
+    print(f"  {t}: {DeltaTable(f'{sys.argv[1]}/{t}').to_pyarrow_dataset().count_rows()} dong")
 EOF
 } > "$WORK/$SILVER_NAME/MANIFEST.txt"
 tar czf "exports/$SILVER_NAME.tar.gz.part" -C "$WORK" "$SILVER_NAME"
