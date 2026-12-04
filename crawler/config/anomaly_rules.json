@@ -1,0 +1,27 @@
+{
+  "watermark_minutes": 10,
+  "gold_refresh_minutes": 10,
+  "rules": {
+    "history_deviation": {
+      "enabled": true,
+      "z_threshold": 3.5,
+      "min_relative_dev": 0.20,
+      "mad_floor_ratio": 0.01
+    },
+    "cheaper_than_market": {
+      "enabled": true,
+      "max_ratio": 0.70,
+      "freshness_hours": 24
+    },
+    "fake_discount": {
+      "enabled": true,
+      "min_claimed_discount_pct": 20,
+      "max_real_discount": 0.05,
+      "original_inflation_ratio": 1.15
+    }
+  },
+  "alert_cooldown": {
+    "hours": 24,
+    "min_price_change": 0.05
+  }
+}

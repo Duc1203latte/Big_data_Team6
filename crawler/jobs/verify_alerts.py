@@ -1,192 +1,162 @@
+"""verify_alerts: đối soát cảnh báo của speed layer bằng dữ liệu batch, mỗi đêm (tuần 4).
+
+Lambda: speed layer chấm nhanh trên dữ liệu chưa đủ (giá sàn khác trong Redis, Gold của hôm trước). Sau khi
+batch dựng xong Silver và Gold, job này chấm lại mọi cảnh báo status='new' của các ngày Silver đã phủ, bằng
+CÙNG công thức (common/anomaly_rules.py):
+
+  - sự kiện lấy lại từ Silver theo event_id (không có trong Silver: false_positive, NOT_IN_SILVER),
+  - M, MAD, Mo từ Gold price_baseline mới nhất,
+  - giá sàn khác: giá cuối cùng của từng sàn cùng master_id (Gold product_master mới nhất) trong
+    freshness_hours trước event_time, lấy từ Silver (đủ mọi sàn, kể cả sự kiện tới muộn).
+
+Còn vi phạm ít nhất một luật -> confirmed, không -> false_positive. Ghi phiên bản mới của dòng (updated_at mới
+hơn) vào ClickHouse price_alerts (ReplacingMergeTree, đọc FINAL), rồi lưu bản sao các ngày vừa đối soát sang
+HDFS Delta /datalake/gold/price_alerts (lịch sử cảnh báo nằm cả trên kho phân tán, không chỉ trong ClickHouse).
+Cảnh báo của sự kiện tiêm thử (ingest_source='test') bỏ qua.
+
+Chạy sau price_baseline (spark/nightly_batch.sh, DAG nightly_batch):
+    bash spark/submit.sh --name verify-alerts --ui-port 4044 --mem 1536m jobs/verify_alerts.py
+"""
+
+from __future__ import annotations
+
 import argparse
-import json
 import logging
-from datetime import datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 
-from pyspark.sql import SparkSession
-from pyspark.sql import functions as F
-
-from common.speed_io import (
-    ClickHouseHTTP,
-    SimpleRedisClient,
-    evaluate_anomaly_rules,
-    fmt_dt,
-    load_anomaly_config,
-)
+from common import anomaly_rules as ar
+from common.speed_io import ClickHouseHTTP, ch_datetime
 
 log = logging.getLogger("verify_alerts")
 
-
-def load_full_reference(spark, silver_root, gold_root):
-    """Đọc dữ liệu chuẩn từ Gold và lịch sử giá Silver trên HDFS để đối soát lại cảnh báo."""
-    base_df = (
-        spark.read.format("delta")
-        .load(f"{gold_root}/price_baseline")
-        .select("product_key", "median_price", "mad_price")
-    )
-    master_df = (
-        spark.read.format("delta")
-        .load(f"{gold_root}/product_master")
-        .select("product_key", "canonical_id")
-    )
-    silver_df = (
-        spark.read.format("delta")
-        .load(f"{silver_root}/price")
-        .where(F.col("price_current").isNotNull() & (F.col("price_current") > 0))
-        .select("product_key", "platform", "price_current")
-    )
-
-    plat_prices = (
-        silver_df.join(master_df, on="product_key", how="left")
-        .withColumn("cid", F.coalesce(F.col("canonical_id"), F.col("product_key")))
-        .groupBy("cid", "platform")
-        .agg(F.min("price_current").alias("plat_min_price"))
-        .collect()
-    )
-
-    cid_plat_map = {}
-    for r in plat_prices:
-        if r.cid and r.platform and r.plat_min_price is not None:
-            cid_plat_map.setdefault(r.cid, {})[r.platform] = int(r.plat_min_price)
-
-    ref_rows = master_df.join(base_df, on="product_key", how="full_outer").collect()
-    ref_map = {}
-    for r in ref_rows:
-        if not r.product_key:
-            continue
-        ref_map[r.product_key] = {
-            "canonical_id": r.canonical_id or r.product_key,
-            "median_price": float(r.median_price) if r.median_price is not None else None,
-            "mad_price": float(r.mad_price) if r.mad_price is not None else None,
-        }
-
-    return ref_map, cid_plat_map
+ALERT_COLS = ["alert_id", "event_id", "date", "event_time", "alert_time", "platform", "product_key", "sku_id",
+              "product_id", "master_id", "name_raw", "price_current", "price_original", "discount_pct",
+              "baseline_median", "baseline_mad", "baseline_original", "market_median", "market_platforms",
+              "anomaly_score", "anomaly_reason", "ingest_source", "latency_sec", "status", "verify_reason",
+              "verified_at", "updated_at"]
+NOT_IN_SILVER = "NOT_IN_SILVER"
 
 
-def verify_pending_alerts(spark, args):
-    ch = ClickHouseHTTP(host=args.clickhouse_host, port=args.clickhouse_port)
-    sql = """
-    SELECT
-        alert_id, event_id, platform, product_id, product_key, canonical_id,
-        name_raw, price_current, price_original, discount_pct,
-        baseline_median, baseline_mad, other_platform_min_price,
-        anomaly_score, anomaly_reason, status, event_time, alert_time, latency_sec
-    FROM bigdata.price_alerts FINAL
-    WHERE status = 'new'
-    """
-    pending = ch.query_json_rows(sql)
-    if not pending:
-        log.info("No pending alerts with status='new' to verify")
-        return
+def verify_one(alert: dict, silver_event: dict | None, baseline: ar.Baseline | None, market: list[int] | None,
+               config: dict, now: datetime) -> dict:
+    """Phiên bản mới của một dòng price_alerts sau khi chấm lại (hàm thuần, có test)."""
+    out = dict(alert)
+    if silver_event is None:
+        status, reasons = "false_positive", NOT_IN_SILVER
+    else:
+        v = ar.evaluate(silver_event["price_current"], silver_event["price_original"],
+                        silver_event["discount_pct"], baseline, market, config)
+        status, reasons = ("confirmed" if v.is_anomaly else "false_positive"), v.reason_str
+    out.update(status=status, verify_reason=reasons, verified_at=ch_datetime(now), updated_at=ch_datetime(now))
+    return out
 
-    config = load_anomaly_config(args.rules_config)
-    ref_map, cid_plat_map = load_full_reference(spark, args.silver_root, args.gold_root)
 
-    now_str = fmt_dt(datetime.now(timezone.utc))
-    updated_rows = []
-    redis_cmds = []
-    confirmed_count = 0
-    fp_count = 0
-
-    for row in pending:
-        pkey = row["product_key"]
-        plat = row["platform"]
-        ref = ref_map.get(pkey, {})
-        cid = ref.get("canonical_id") or row.get("canonical_id") or pkey
-
-        median_val = ref.get("median_price")
-        if median_val is None:
-            median_val = row.get("baseline_median")
-
-        mad_val = ref.get("mad_price")
-        if mad_val is None:
-            mad_val = row.get("baseline_mad")
-
-        plat_map = cid_plat_map.get(cid, {})
-        other_prices = [p for pl, p in plat_map.items() if pl != plat and p > 0]
-        other_min = min(other_prices) if other_prices else row.get("other_platform_min_price")
-
-        is_anom, new_score, new_reasons = evaluate_anomaly_rules(
-            price_current=row.get("price_current"),
-            price_original=row.get("price_original"),
-            discount_pct=row.get("discount_pct"),
-            baseline_median=median_val,
-            baseline_mad=mad_val,
-            other_platform_min_price=other_min,
-            config=config,
-        )
-
-        if is_anom:
-            new_status = "confirmed"
-            confirmed_count += 1
-        else:
-            new_status = "false_positive"
-            fp_count += 1
-
-        # Bảng price_alerts dùng ReplacingMergeTree(alert_time) nên cần cập nhật alert_time = now_str
-        # để bản ghi đã đối soát ghi đè bản ghi 'new' khi OPTIMIZE FINAL
-        updated = {
-            "alert_id": row["alert_id"],
-            "event_id": row["event_id"],
-            "platform": plat,
-            "product_id": row["product_id"],
-            "product_key": pkey,
-            "canonical_id": cid,
-            "name_raw": row.get("name_raw") or "",
-            "price_current": int(row["price_current"]),
-            "price_original": int(row["price_original"]) if row.get("price_original") is not None else None,
-            "discount_pct": float(row["discount_pct"]) if row.get("discount_pct") is not None else None,
-            "baseline_median": float(median_val) if median_val is not None else None,
-            "baseline_mad": float(mad_val) if mad_val is not None else None,
-            "other_platform_min_price": int(other_min) if other_min is not None else None,
-            "anomaly_score": new_score if is_anom else float(row.get("anomaly_score") or 0.0),
-            "anomaly_reason": new_reasons if is_anom else (row.get("anomaly_reason") or []),
-            "status": new_status,
-            "event_time": fmt_dt(row["event_time"]),
-            "alert_time": now_str,
-            "latency_sec": float(row.get("latency_sec") or 0.0),
-            "verified_at": now_str,
-        }
-        updated_rows.append(updated)
-
-        if new_status == "false_positive":
-            redis_cmds.append(("HDEL", "alerts:active", row["alert_id"]))
-        else:
-            redis_cmds.append(("HSET", "alerts:active", row["alert_id"], json.dumps(updated, ensure_ascii=False)))
-
-    ch.insert_json_rows("price_alerts", updated_rows)
-    ch.execute("OPTIMIZE TABLE bigdata.price_alerts FINAL")
-
-    if redis_cmds:
-        try:
-            rd = SimpleRedisClient(host=args.redis_host, port=args.redis_port)
-            rd.pipeline(redis_cmds)
-        except Exception as exc:
-            log.warning("Failed to update Redis during verify_alerts: %s", exc)
-
-    log.info(
-        "Verified %d alerts: confirmed=%d, false_positive=%d",
-        len(updated_rows), confirmed_count, fp_count,
-    )
+def load_pending(ch: ClickHouseHTTP, date_to: date) -> list[dict]:
+    cols = ", ".join(ALERT_COLS)
+    return ch.query_rows(
+        f"SELECT {cols} FROM bigdata.price_alerts FINAL "
+        f"WHERE status = 'new' AND ingest_source != 'test' AND date <= '{date_to.isoformat()}' ORDER BY alert_id")
 
 
 def main(argv=None):
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+    from pyspark.sql import SparkSession
+    from pyspark.sql import functions as F
 
-    parser = argparse.ArgumentParser(description="Verify pending price alerts against full Silver/Gold data")
-    parser.add_argument("--silver-root", default="/datalake/silver")
-    parser.add_argument("--gold-root", default="/datalake/gold")
-    parser.add_argument("--rules-config", default="/app/config/anomaly_rules.yaml")
-    parser.add_argument("--clickhouse-host", default="clickhouse")
-    parser.add_argument("--clickhouse-port", type=int, default=8123)
-    parser.add_argument("--redis-host", default="redis")
-    parser.add_argument("--redis-port", type=int, default=6379)
-    args = parser.parse_args(argv)
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+    p = argparse.ArgumentParser(description="Verify speed-layer alerts against batch Silver/Gold")
+    p.add_argument("--silver-root", default="/datalake/silver")
+    p.add_argument("--gold-root", default="/datalake/gold")
+    p.add_argument("--rules-config", default="/app/config/anomaly_rules.json")
+    p.add_argument("--clickhouse-url", default="http://clickhouse:8123")
+    p.add_argument("--date-to", type=date.fromisoformat,
+                   help="chỉ đối soát cảnh báo tới ngày này (mặc định: ngày mới nhất trong Silver)")
+    args = p.parse_args(argv)
+    config = ar.load_config(args.rules_config)
+    fresh = timedelta(hours=config["rules"]["cheaper_than_market"]["freshness_hours"])
 
     spark = SparkSession.builder.appName("verify_alerts").getOrCreate()
     spark.sparkContext.setLogLevel("WARN")
+    silver = spark.read.format("delta").load(f"{args.silver_root}/price")
+    date_to = args.date_to or silver.agg(F.max("date")).first()[0]
+    ch = ClickHouseHTTP(args.clickhouse_url)
+    pending = load_pending(ch, date_to)
+    log.info("%d pending alerts up to %s", len(pending), date_to)
+    if not pending:
+        spark.stop()
+        return
 
-    verify_pending_alerts(spark, args)
+    # Sự kiện gốc trong Silver (chỉ quét partition các ngày có cảnh báo)
+    days = sorted({a["date"] for a in pending})
+    ids = spark.createDataFrame([(a["event_id"],) for a in pending], "event_id string")
+    events = {r.event_id: r.asDict() for r in
+              silver.where(F.col("date").isin(days)).join(ids, "event_id")
+              .select("event_id", "price_current", "price_original", "discount_pct").collect()}
+
+    # Baseline mới nhất
+    keys = spark.createDataFrame([(a["product_key"], a["sku_id"]) for a in pending], "product_key string, sku_id string")
+    baselines = {(r.product_key, r.sku_id): ar.Baseline(r.status, r.median_price, r.mad, r.median_price_original)
+                 for r in spark.read.format("delta").load(f"{args.gold_root}/price_baseline")
+                 .join(keys.distinct(), ["product_key", "sku_id"])
+                 .select("product_key", "sku_id", "status", "median_price", "mad", "median_price_original").collect()}
+
+    # Giá sàn khác: cảnh báo -> master_id hiện tại -> sản phẩm cùng cụm ở sàn khác -> giá cuối trong cửa sổ
+    master = spark.read.format("delta").load(f"{args.gold_root}/product_master").select(
+        "product_key", "platform", "master_id", "cluster_size")
+    alerts_df = spark.createDataFrame(
+        [(a["alert_id"], a["product_key"], a["platform"],
+          datetime.strptime(a["event_time"][:19], "%Y-%m-%d %H:%M:%S").replace(tzinfo=timezone.utc))
+         for a in pending], "alert_id string, product_key string, platform string, event_time timestamp")
+    clustered = (alerts_df.join(master.where("cluster_size >= 2").select("product_key", "master_id"), "product_key"))
+    peers = master.select("master_id", F.col("product_key").alias("peer_key"), F.col("platform").alias("peer_platform"))
+    silver_days = sorted({d for x in days for d in (x, (date.fromisoformat(x) - timedelta(days=1)).isoformat())})
+    peer_prices = (silver.where(F.col("date").isin(silver_days) & F.col("price_current").isNotNull())
+                   .select(F.col("product_key").alias("peer_key"), "price_current",
+                           F.col("event_time").alias("peer_time")))
+    window_s = int(fresh.total_seconds())
+    market_rows = (clustered.join(peers, "master_id").where(F.col("peer_platform") != F.col("platform"))
+                   .join(peer_prices, "peer_key")
+                   .where((F.col("peer_time") <= F.col("event_time"))
+                          & (F.col("peer_time") >= F.col("event_time") - F.expr(f"INTERVAL {window_s} SECONDS")))
+                   .groupBy("alert_id", "peer_platform")
+                   .agg(F.max_by("price_current", "peer_time").alias("price"))
+                   .collect())
+    market: dict[str, list[int]] = {}
+    for r in market_rows:
+        market.setdefault(r.alert_id, []).append(int(r.price))
+    clustered_ids = {r.alert_id for r in clustered.select("alert_id").collect()}
+
+    now = datetime.now(timezone.utc)
+    updated = [verify_one(a, events.get(a["event_id"]), baselines.get((a["product_key"], a["sku_id"])),
+                          market.get(a["alert_id"], []) if a["alert_id"] in clustered_ids else None, config, now)
+               for a in pending]
+    ch.insert_rows("price_alerts", updated)
+    n_conf = sum(u["status"] == "confirmed" for u in updated)
+    n_missing = sum(u["verify_reason"] == NOT_IN_SILVER for u in updated)
+    log.info("Verified %d alerts: confirmed %d, false_positive %d (not in Silver %d)",
+             len(updated), n_conf, len(updated) - n_conf, n_missing)
+
+    # Bản sao lên HDFS: thay trọn các ngày vừa đối soát bằng trạng thái mới nhất trong ClickHouse
+    archive = ch.query_rows(
+        f"SELECT {', '.join(ALERT_COLS)} FROM bigdata.price_alerts FINAL "
+        f"WHERE date IN ({', '.join(repr(d) for d in days)}) ORDER BY alert_id")
+    ts_cols = ("event_time", "alert_time", "verified_at", "updated_at")
+    for a in archive:
+        for c in ts_cols:
+            a[c] = None if a[c] is None else (datetime.strptime(a[c][:23], "%Y-%m-%d %H:%M:%S.%f")
+                                              .replace(tzinfo=timezone.utc))
+        a["date"] = date.fromisoformat(a["date"])
+    schema = ("alert_id string, event_id string, date date, event_time timestamp, alert_time timestamp, "
+              "platform string, product_key string, sku_id string, product_id string, master_id string, "
+              "name_raw string, price_current long, price_original long, discount_pct double, "
+              "baseline_median double, baseline_mad double, baseline_original double, market_median double, "
+              "market_platforms int, anomaly_score double, anomaly_reason string, ingest_source string, "
+              "latency_sec double, status string, verify_reason string, verified_at timestamp, "
+              "updated_at timestamp")
+    df = spark.createDataFrame([tuple(a[c] for c in ALERT_COLS) for a in archive], schema)
+    out = f"{args.gold_root}/price_alerts"
+    (df.write.format("delta").mode("overwrite").partitionBy("date")
+     .option("replaceWhere", f"date IN ({', '.join(repr(d) for d in days)})").save(out))
+    log.info("Archived %d alerts of %d days -> %s", len(archive), len(days), out)
     spark.stop()
 
 

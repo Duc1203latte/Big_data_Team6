@@ -1,7 +1,7 @@
 """DAG nightly_batch: batch layer chạy mỗi đêm (tuần 3), thay cho cron spark/nightly_batch.sh.
 
     check_cluster -> compact_bronze -> rebuild_silver -> entity_resolution -> price_baseline -> daily_stats
-                  -> export_for_team
+                  -> export_for_team, verify_alerts (speed layer, README-4)
 
 Lịch 00:30 UTC (07:30 giờ VN): ngày UTC vừa hết lúc 07:00 VN, chờ 30 phút cho kafka_to_bronze ghi nốt.
 Mỗi lần chạy xử lý đúng một ngày UTC = data_interval_start ({{ ds }}): lần chạy lúc 00:30 ngày 23/11 xử lý
@@ -104,6 +104,13 @@ with DAG(
         ),
     )
 
+    # Đối soát cảnh báo của speed layer bằng Silver/Gold vừa dựng, lưu bản sao lên HDFS (README-4).
+    # Chạy song song export_for_team (export không dùng Spark nên không tranh cổng UI 4042).
+    verify_alerts = BashOperator(
+        task_id="verify_alerts",
+        bash_command=f"{SUBMIT} --name nb-verify-{RUN} --mem 1536m jobs/verify_alerts.py --date-to {DAY}",
+    )
+
     # Đóng gói Silver + landing cho nhóm (như cron cũ). Lỗi ở đây không ảnh hưởng dữ liệu đã dựng.
     export_for_team = BashOperator(
         task_id="export_for_team",
@@ -113,4 +120,4 @@ with DAG(
     )
 
     check_cluster >> compact_bronze >> rebuild_silver >> entity_resolution >> price_baseline >> daily_stats
-    daily_stats >> export_for_team
+    daily_stats >> [export_for_team, verify_alerts]
