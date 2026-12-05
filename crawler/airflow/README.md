@@ -23,10 +23,15 @@ Cần trước: cụm đã chạy (`kafka`, `hdfs`, `spark`), profile `serving` 
 ```bash
 cd crawler
 bash airflow/install.sh               # venv airflow/.venv, Airflow 2.10.5, tạo DB SQLite trong airflow/home/
+# python3 mặc định mới hơn 3.12 (máy chính: 3.14) thì chỉ định Python 3.9-3.12:
+#   PYTHON=~/miniconda3/envs/py311/bin/python3 bash airflow/install.sh
 bash airflow/run.sh                   # chạy thử ở foreground; UI http://localhost:8088
 ```
 
 Tài khoản `admin`, mật khẩu trong `airflow/home/standalone_admin_password.txt`.
+
+RAM: khoảng 900 MB (scheduler, triggerer, webserver 1 worker gunicorn, đặt trong `env.sh`; mặc định 4 worker
+tốn khoảng 1,2 GB). Lần chạy đầu trên máy chính (05/12/2026, ngày 04/12): 8 task xanh trong 8 phút.
 
 Chạy nền, tự bật khi WSL khởi động (systemd user service):
 

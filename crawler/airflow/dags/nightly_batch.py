@@ -30,7 +30,9 @@ except ImportError:                             # Airflow 2
 # crawler/airflow/dags/nightly_batch.py -> crawler/
 CRAWLER_DIR = os.environ.get("BIGDATA_CRAWLER_DIR", str(Path(__file__).resolve().parents[2]))
 # Ngày đầu tiên DAG tự chạy. Các ngày trước đó đã dựng bằng cron/tay; đổi nếu bật DAG muộn hơn.
-START = pendulum.datetime(2026, 11, 22, tz="UTC")
+# Bật DAG trên máy chính ngày 05/12/2026: cron đã dựng Silver tới hết 04/12 nhưng không chạy Gold, nên lần chạy
+# đầu (ngày 04/12) làm lại Silver 03-04/12 (ghi đè, không trùng) và dựng Gold. Để 22/11 thì bù 12 đêm.
+START = pendulum.datetime(2026, 12, 4, tz="UTC")
 
 SUBMIT = "bash spark/submit.sh --ui-port 4042"
 DAY = "{{ ds }}"
