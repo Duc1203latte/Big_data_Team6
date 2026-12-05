@@ -7,7 +7,7 @@
 #       ├── price/                bản sao NGUYÊN BẢNG Silver (có _delta_log)
 #       └── product/
 #
-#   gold_YYYYMMDD.tar.gz          (Gold nguyên bảng: product_master, price_baseline, ...) -> tuần 4, 5
+#   gold_YYYYMMDD.tar.gz          (Gold nguyên bảng: product_master, price_baseline, ..., price_alerts) -> tuần 4, 5
 #   landing_YYYY-MM-DD.tar.gz     (một file cho mỗi ngày UTC chưa gửi) -> người làm speed layer
 #   └── landing/
 #       ├── _manifest/YYYY-MM-DD.txt   số dòng của ngày đó
@@ -33,7 +33,7 @@ STATE_FILE="state/export_last_landing_day.txt"
 KEEP_SILVER=3
 KEEP_LANDING=7
 KEEP_GOLD=3
-GOLD_TABLES=(product_master price_baseline daily_price_stats daily_price_spread er_candidates)
+GOLD_TABLES=(product_master price_baseline daily_price_stats daily_price_spread er_candidates price_alerts)
 
 log() { echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) export_for_team: $*"; }
 
@@ -108,7 +108,7 @@ import os, sys
 from deltalake import DeltaTable
 for t in sorted(os.listdir(sys.argv[1])):
     if os.path.isdir(os.path.join(sys.argv[1], t, "_delta_log")):
-        print(f"  {t}: {DeltaTable(os.path.join(sys.argv[1], t)).to_pyarrow_table().num_rows} dong")
+        print(f"  {t}: {DeltaTable(os.path.join(sys.argv[1], t)).to_pyarrow_dataset().count_rows()} dong")
 EOF
   } > "$WORK/$GOLD_NAME/MANIFEST.txt"
   tar czf "exports/$GOLD_NAME.tar.gz.part" -C "$WORK" "$GOLD_NAME"

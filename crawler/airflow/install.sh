@@ -7,9 +7,16 @@ set -euo pipefail
 CRAWLER_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 AF_DIR="$CRAWLER_DIR/airflow"
 AIRFLOW_VERSION=2.10.5
-PY_VERSION="$(python3 -c 'import sys; print(f"{sys.version_info.major}.{sys.version_info.minor}")')"
+# Airflow 2.10.5 chỉ hỗ trợ Python 3.9-3.12. python3 mặc định của máy mới hơn thì chỉ định, ví dụ:
+#   PYTHON=~/miniconda3/envs/py311/bin/python3 bash airflow/install.sh
+PYTHON="${PYTHON:-python3}"
+PY_VERSION="$("$PYTHON" -c 'import sys; print(f"{sys.version_info.major}.{sys.version_info.minor}")')"
+case "$PY_VERSION" in
+  3.9|3.10|3.11|3.12) ;;
+  *) echo "Python $PY_VERSION không được Airflow $AIRFLOW_VERSION hỗ trợ; đặt PYTHON=<python 3.9-3.12>" >&2; exit 1 ;;
+esac
 
-python3 -m venv "$AF_DIR/.venv"
+"$PYTHON" -m venv "$AF_DIR/.venv"
 # Airflow chỉ cài ổn định khi kèm file constraints đúng phiên bản Airflow và Python
 "$AF_DIR/.venv/bin/pip" install --upgrade pip >/dev/null
 "$AF_DIR/.venv/bin/pip" install "apache-airflow==${AIRFLOW_VERSION}" \

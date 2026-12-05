@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tạo 5 topic của README-2A mục 6.1 trong container kafka. Chạy lại bao nhiêu lần cũng được:
+# Tạo 5 topic của README-2A mục 6.1 (và test.price của speed layer, README-4) trong container kafka. Chạy lại bao nhiêu lần cũng được:
 #   - topic chưa có thì tạo,
 #   - topic đã có thì đặt lại config (retention, cleanup) cho đúng bảng dưới,
 #   - số partition lệch thì chỉ báo, KHÔNG tự sửa (giảm partition là không thể, tăng làm lệch thứ tự theo key).
@@ -22,6 +22,9 @@ TOPICS=(
   "raw.review|3|cleanup.policy=delete,retention.ms=$((7 * DAY_MS))"
   "dlq.invalid|1|cleanup.policy=delete,retention.ms=$((14 * DAY_MS))"
   "alerts.price|3|cleanup.policy=delete,retention.ms=$((7 * DAY_MS))"
+  # Sự kiện giả của inject_test_events (speed layer). Topic riêng: kafka_to_bronze không đọc nên không
+  # lọt vào Bronze/Silver; price_stream đọc cả raw.price lẫn test.price.
+  "test.price|1|cleanup.policy=delete,retention.ms=$((1 * DAY_MS))"
 )
 
 kafka() {

@@ -154,8 +154,13 @@ def update_cutoff(client) -> None:
 
 def seed_redis(redis_url: str, silver_price: DataFrame, master: DataFrame) -> None:
     """price:last:{master_id}: hash {platform: "giá|event_time ISO"} theo lần quan sát mới nhất mỗi sàn.
-    Speed layer cập nhật tiếp mỗi sự kiện; ghi ở đây chỉ để khởi động không trống."""
+    Speed layer cập nhật tiếp mỗi sự kiện; ghi ở đây chỉ để khởi động không trống.
+
+    Chỉ ghi khi giá trong Silver MỚI HƠN giá đang lưu (script Lua dùng chung với price_stream): job chạy lúc
+    07:30 VN, khi speed layer đã ghi giá của ngày mới; ghi đè thẳng sẽ kéo Redis lùi về giá hôm qua."""
     import redis
+
+    from common.speed_io import HSET_IF_NEWER_LUA
 
     latest = (silver_price.where(F.col("price_current").isNotNull())
               .join(master.where(F.col("cluster_size") >= 2).select("product_key", "master_id"), "product_key")
@@ -163,13 +168,14 @@ def seed_redis(redis_url: str, silver_price: DataFrame, master: DataFrame) -> No
               .agg(F.max_by("price_current", "event_time").alias("price"), F.max("event_time").alias("ts")))
     r = redis.Redis.from_url(redis_url)
     pipe = r.pipeline(transaction=False)
+    script = r.register_script(HSET_IF_NEWER_LUA)
     n = 0
     for master_id, platform, price, ts in collect_utc(latest, ["master_id", "platform", "price", "ts"]):
         iso = ts.isoformat(timespec="seconds").replace("+00:00", "Z")
-        pipe.hset(f"price:last:{master_id}", platform, f"{price}|{iso}")
+        script(keys=[f"price:last:{master_id}"], args=[platform, int(price), iso], client=pipe)
         n += 1
-    pipe.execute()
-    log.info("Seeded %d platform prices into Redis price:last:*", n)
+    written = sum(int(x) for x in pipe.execute())
+    log.info("Redis price:last:*: %d platform prices from Silver, %d written (others already newer)", n, written)
 
 
 def main(argv: list[str] | None = None) -> None:

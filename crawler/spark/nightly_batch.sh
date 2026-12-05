@@ -66,6 +66,17 @@ bash spark/submit.sh --name nightly-batch --ui-port 4042 --mem 1536m \
 echo "$DATE_TO" > "$STATE_FILE"
 log "done $DATE_FROM .. $DATE_TO in $(( $(date +%s) - START ))s"
 
+# Đối soát cảnh báo của speed layer (README-4) bằng Silver vừa dựng. Chỉ chạy khi ClickHouse đang bật và
+# Gold đã có (cron này không dựng Gold; Gold do DAG Airflow nightly_batch hoặc chạy tay). Lỗi ở đây không ảnh
+# hưởng Silver; chạy lại tay: bash spark/submit.sh --ui-port 4044 --mem 1536m jobs/verify_alerts.py
+if docker inspect -f '{{.State.Running}}' clickhouse 2>/dev/null | grep -q true \
+   && docker exec namenode hdfs dfs -test -d /datalake/gold/price_baseline 2>/dev/null; then
+  log "verify_alerts"
+  if ! bash spark/submit.sh --name nightly-verify-alerts --ui-port 4044 --mem 1536m jobs/verify_alerts.py; then
+    log "WARNING: verify_alerts failed"
+  fi
+fi
+
 # Đóng gói gửi nhóm (exports/silver_YYYYMMDD.tar.gz + landing_YYYY-MM-DD.tar.gz). Lỗi ở đây không ảnh hưởng Silver
 # đã dựng xong ở trên; chạy lại tay: bash spark/export_for_team.sh
 if ! bash spark/export_for_team.sh; then
