@@ -99,8 +99,17 @@ mục 5–6 và [`README-4`](crawler/README-4.md) mục 2.
 4. **Báo cáo chất lượng dữ liệu**: tỉ lệ `dq_flags` và quarantine theo sàn, khoảng trống crawl, Silver khớp `landing/`
    theo ngày, đối soát speed layer với batch (`price_alerts.status`), độ chính xác ghép sản phẩm (`crawler/labeling/`).
 
-**Làm ở đâu:** bảng batch dựng được trên máy riêng từ gói Silver bằng `spark/run_local.sh` (README-3 mục 3). Bảng
-real-time và cảnh báo chỉ có trên máy chính (cần Kafka và speed layer chạy liên tục). Grafana cuối cùng chạy trên máy
+**Làm trên máy riêng** với gói `clickhouse_YYYYMMDD.tar.gz` (mục 5): mọi bảng ClickHouse của máy chính, kể cả
+real-time và cảnh báo, không cần Kafka hay Spark:
+
+```bash
+cd crawler/infra && docker compose --profile serving up -d && cd ..     # cần CLICKHOUSE_PASSWORD trong infra/.env
+tar xzf clickhouse_20261205.tar.gz -C ~/data
+bash infra/clickhouse/load_export.sh ~/data/clickhouse_20261205          # xoá bảng cũ, nạp lại, in số dòng
+```
+
+Đây là ảnh chụp lúc đóng gói: view `price_window_stats` tính theo `now()` nên vài giờ sau sẽ trống; khi phát triển,
+thay `now()` bằng mốc cuối của dữ liệu. Xong thì đưa file SQL, cấu hình Grafana lên repo; bản chạy thật nằm trên máy
 chính, đọc ClickHouse ở đó.
 
 ## 5. Lấy dữ liệu về máy riêng
@@ -112,6 +121,7 @@ HDFS chỉ mở cho máy chính. Máy chính đóng gói mỗi sáng (mục 7), 
 | --- | --- | --- |
 | `silver_YYYYMMDD.tar.gz` (~600 MB) | Nguyên bảng Silver `price/`, `product/` (Delta) + `MANIFEST.txt` | Mọi người, chỉ cần file mới nhất |
 | `gold_YYYYMMDD.tar.gz` (~8 MB) | Nguyên các bảng Gold + `MANIFEST.txt` | Thành viên 3, 4 |
+| `clickhouse_YYYYMMDD.tar.gz` (~20 MB) | Mọi bảng ClickHouse `bigdata` (mỗi bảng một file Parquet, đọc được cả bằng pandas) + `MANIFEST.txt` | Thành viên 4 |
 | `landing_YYYY-MM-DD.tar.gz` (~20 MB) | JSONL gốc của một ngày UTC | Ai cần bơm lại Kafka (`replay_producer`) |
 
 ```bash
@@ -166,7 +176,7 @@ Tiếp theo: crawler (`crawler/README.md`, chạy trong tmux), dựng Silver và
 | Message crawler gửi Kafka lỗi | `python -m jobs.replay_producer --failed` |
 
 Mỗi sáng: xem DAG xanh trong Airflow, tải file mới trong `crawler/exports/` lên Drive (từ Windows:
-`\\wsl$\Ubuntu\home\<user>\projects\bigdata-crawler\crawler\exports`). `exports/` giữ 3 file Silver, 3 Gold, 7 landing.
+`\\wsl$\Ubuntu\home\<user>\projects\bigdata-crawler\crawler\exports`). `exports/` giữ 3 file Silver, 3 Gold, 3 ClickHouse, 7 landing.
 
 **Tắt cụm lấy RAM** (crawler, Kafka vẫn chạy):
 

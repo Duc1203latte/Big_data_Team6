@@ -8,6 +8,8 @@
 #       └── product/
 #
 #   gold_YYYYMMDD.tar.gz          (Gold nguyên bảng: product_master, price_baseline, ..., price_alerts) -> tuần 4, 5
+#   clickhouse_YYYYMMDD.tar.gz    (mọi bảng ClickHouse bigdata, mỗi bảng một file Parquet) -> tuần 5 (serving);
+#                                 nạp vào ClickHouse máy riêng: bash infra/clickhouse/load_export.sh <thư mục>
 #   landing_YYYY-MM-DD.tar.gz     (một file cho mỗi ngày UTC chưa gửi) -> người làm speed layer
 #   └── landing/
 #       ├── _manifest/YYYY-MM-DD.txt   số dòng của ngày đó
@@ -33,6 +35,7 @@ STATE_FILE="state/export_last_landing_day.txt"
 KEEP_SILVER=3
 KEEP_LANDING=7
 KEEP_GOLD=3
+KEEP_CLICKHOUSE=3
 GOLD_TABLES=(product_master price_baseline daily_price_stats daily_price_spread er_candidates price_alerts)
 
 log() { echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) export_for_team: $*"; }
@@ -40,6 +43,7 @@ log() { echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) export_for_team: $*"; }
 YESTERDAY=$(date -u -d "yesterday" +%F)
 SILVER_NAME="silver_$(date +%Y%m%d)"
 GOLD_NAME="gold_$(date +%Y%m%d)"
+CH_NAME="clickhouse_$(date +%Y%m%d)"
 WORK="exports/.work_$(date +%Y%m%d)"
 
 # Silver chưa dựng tới hôm qua thì vẫn đóng gói, nhưng ghi rõ để khỏi gửi nhầm bản thiếu
@@ -118,6 +122,50 @@ else
   log "no Gold table on HDFS yet, skip gold package"
 fi
 
+# 1c. ClickHouse (tuần 5): bảng real-time và cảnh báo của speed layer chỉ có ở ClickHouse máy chính, nên gửi nguyên
+#     các bảng cho người làm serving/dashboard trên máy riêng. Đọc FINAL với ReplacingMergeTree (bỏ bản ghi trùng).
+#     Lỗi ở đây chỉ cảnh báo, không ảnh hưởng các gói khác.
+ch() {   # clickhouse-client trong container, dùng tài khoản của chính container (mật khẩu không hiện trên dòng lệnh)
+  docker exec clickhouse sh -c 'clickhouse-client -u "$CLICKHOUSE_USER" --password "$CLICKHOUSE_PASSWORD" "$@"' _ "$@"
+}
+export_clickhouse() {
+  local dir="$WORK/$CH_NAME" name engine final
+  mkdir -p "$dir" || return 1
+  ch -q "SELECT name, engine FROM system.tables WHERE database = 'bigdata' AND engine NOT LIKE '%View' ORDER BY name" \
+    > "$dir/.tables" || return 1
+  while IFS=$'\t' read -r name engine; do
+    final=""
+    [[ "$engine" == Replacing* ]] && final="FINAL"
+    ch --output_format_parquet_compression_method=zstd \
+      -q "SELECT * FROM bigdata.$name $final FORMAT Parquet" > "$dir/$name.parquet" || return 1
+  done < "$dir/.tables"
+  rm -f "$dir/.tables"
+  {
+    echo "ClickHouse bigdata $CH_NAME, tao luc $(date '+%Y-%m-%d %H:%M') gio VN; batch view toi het ngay UTC $SILVER_LAST"
+    echo "Nap vao ClickHouse may rieng: bash infra/clickhouse/load_export.sh <thu muc nay>. Schema: infra/clickhouse/init/"
+    echo
+    .venv/bin/python -c '
+import os, sys
+import pyarrow.parquet as pq
+for f in sorted(os.listdir(sys.argv[1])):
+    if f.endswith(".parquet"):
+        print(f"  {f[:-8]}: {pq.ParquetFile(os.path.join(sys.argv[1], f)).metadata.num_rows} dong")
+' "$dir"
+  } > "$dir/MANIFEST.txt" || return 1
+  tar czf "exports/$CH_NAME.tar.gz.part" -C "$WORK" "$CH_NAME" || return 1
+  mv "exports/$CH_NAME.tar.gz.part" "exports/$CH_NAME.tar.gz"
+}
+if [[ "$(docker inspect -f '{{.State.Running}}' clickhouse 2>/dev/null)" == "true" ]]; then
+  if export_clickhouse; then
+    log "done exports/$CH_NAME.tar.gz ($(du -h "exports/$CH_NAME.tar.gz" | cut -f1))"
+  else
+    rm -f "exports/$CH_NAME.tar.gz.part"
+    log "WARNING: ClickHouse export failed, skip clickhouse package"
+  fi
+else
+  log "clickhouse is not running, skip clickhouse package"
+fi
+
 # 2. landing: mỗi ngày một file, lấy thẳng từ landing/ của crawler, kèm _manifest/<ngày>.txt
 for d in "${LANDING_DAYS[@]}"; do
   dirs=()
@@ -147,3 +195,4 @@ rm -rf -- "${WORK:?}"
 find exports -maxdepth 1 -name 'silver_*.tar.gz' | sort -r | tail -n +$((KEEP_SILVER + 1)) | xargs -r rm --
 find exports -maxdepth 1 -name 'landing_*.tar.gz' | sort -r | tail -n +$((KEEP_LANDING + 1)) | xargs -r rm --
 find exports -maxdepth 1 -name 'gold_*.tar.gz' | sort -r | tail -n +$((KEEP_GOLD + 1)) | xargs -r rm --
+find exports -maxdepth 1 -name 'clickhouse_*.tar.gz' | sort -r | tail -n +$((KEEP_CLICKHOUSE + 1)) | xargs -r rm --
