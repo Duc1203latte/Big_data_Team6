@@ -31,9 +31,9 @@ ghi trùng, ReplacingMergeTree gộp theo khoá). Mọi thời gian là UTC.
 
 | Đối tượng | Mỗi dòng | Ghi chú cho serving |
 | --- | --- | --- |
-| `bigdata.price_realtime` | một sự kiện có giá đã chấm | `sku_id = ''` khi null (như `price_batch_daily`). `price_serving` = gom bảng này theo `(date, platform, product_key, sku_id)` với `event_time >= cutoff`, `UNION ALL` `price_batch_daily` với `date < cutoff` (`serving_cutoff`). **Lọc `ingest_source != 'test'`** |
+| `bigdata.price_realtime` | một sự kiện có giá đã chấm | Giữ 30 ngày (TTL), ngày cũ hơn xem `price_batch_daily`. `sku_id = ''` khi null (như `price_batch_daily`). `price_serving` = gom bảng này theo `(date, platform, product_key, sku_id)` với `event_time >= cutoff`, `UNION ALL` `price_batch_daily` với `date < cutoff` (`serving_cutoff`). **Lọc `ingest_source != 'test'`** |
 | `bigdata.price_alerts` | một cảnh báo (`alert_id`) | `status`: `new` (speed layer), `confirmed` / `false_positive` (đối soát đêm). `anomaly_reason`: mã luật cách nhau dấu phẩy. Cảnh báo tiêm thử có `ingest_source = 'test'` |
-| `bigdata.price_window_stats` (view) | một SKU x cửa sổ `1h` / `24h` tính tới hiện tại | số sự kiện, min/max/avg/giá cuối, số sự kiện bất thường; đã bỏ sự kiện test |
+| `bigdata.price_window_stats` (view) | một SKU x cửa sổ `1h` / `24h` tính tới hiện tại | `event_count`, `price_min/max/avg/median`, `price_range_pct` (dao động), `price_first/last`, `price_change_pct` (đầu -> cuối cửa sổ), `n_price_changes` (số lần đổi giá giữa hai sự kiện liên tiếp), `anomaly_count`; đã bỏ sự kiện test |
 | Kafka `alerts.price` | JSON giống một dòng `price_alerts` | key `product_key`; cho ai muốn nhận cảnh báo theo luồng |
 | Redis `price:last:{master_id}` | hash sàn -> `"giá\|ISO UTC"` | như `gold_schema.md` mục 6; speed layer và `daily_stats` chỉ ghi khi mới hơn |
 | HDFS `/datalake/gold/price_alerts` | như `price_alerts` (Delta, partition `date`) | bản lưu lâu dài trên kho phân tán, có trong `gold_YYYYMMDD.tar.gz` |
@@ -117,5 +117,9 @@ Sản phẩm lấy từ `price_batch_daily`, nên cần `daily_stats` đã chạ
 - `verify_alerts` dùng `price_baseline` mới nhất, đã gồm cả ngày có cảnh báo; giá bất thường kéo dài cả ngày ít
   làm lệch trung vị 30 ngày nhưng không phải bằng không.
 - Luật 2 chỉ có tác dụng với sản phẩm đã ghép (khoảng 8% sản phẩm, 54% điện thoại).
-- Chưa chạy thử trên cụm thật với ClickHouse, Redis thật (đã chạy thử phần Spark trong image cụm với nguồn và
-  đích giả; test thuần: `pytest -q tests/test_speed_layer.py`).
+- Đã chạy thử `price_stream` + `verify_alerts` trong image cụm với ClickHouse 25.8, Redis 7.4 thật (nguồn Kafka,
+  Silver, Gold giả): bỏ trùng, 3 luật, Lua không ghi đè giá mới hơn, view cửa sổ, đối soát và bản sao Delta đều
+  đúng. Test thuần: `pytest -q tests/test_speed_layer.py`.
+- Chạy thật trên máy chính từ 04/12 18:00 VN: khoảng 150 sự kiện mỗi micro-batch 10 giây, trễ live p50 7,2 s,
+  p95 11,7 s; 36/36 sự kiện tiêm đúng (trễ 6,6 s); khoảng 18 cảnh báo thật trong 5 phút đầu, phần lớn
+  `HISTORY_DEVIATION_UP` (giá về lại giá niêm yết sau đợt giảm giá).

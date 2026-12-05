@@ -36,7 +36,9 @@ CREATE TABLE IF NOT EXISTS bigdata.price_realtime
 )
 ENGINE = ReplacingMergeTree(processed_time)
 PARTITION BY date
-ORDER BY (platform, product_key, sku_id, event_time, event_id);
+ORDER BY (platform, product_key, sku_id, event_time, event_id)
+-- Giữ chi tiết 30 ngày (đề xuất mục 7); ngày cũ hơn đã có trong price_batch_daily (batch view)
+TTL date + INTERVAL 30 DAY DELETE;
 
 -- Cảnh báo: một dòng mỗi alert_id. price_stream ghi status='new'; verify_alerts (mỗi đêm, sau khi batch
 -- dựng xong) ghi phiên bản mới status='confirmed' hoặc 'false_positive' với updated_at mới hơn.
@@ -77,26 +79,41 @@ ENGINE = ReplacingMergeTree(updated_at)
 PARTITION BY date
 ORDER BY alert_id;
 
--- Thống kê cửa sổ trượt 1 giờ và 24 giờ tính tới hiện tại, cho mỗi SKU có sự kiện thật (bỏ 'test').
+-- Thống kê cửa sổ trượt 1 giờ và 24 giờ tính tới hiện tại, cho mỗi SKU có sự kiện thật (bỏ 'test'),
+-- theo đề xuất mục 5: giá trung vị, mức dao động, phần trăm đổi giá, số lần đổi giá.
 -- View tính lúc truy vấn trên price_realtime: luôn đúng kể cả khi micro-batch chạy lại, không tốn bộ nhớ Spark.
 --   SELECT * FROM bigdata.price_window_stats WHERE window_size = '1h' AND platform = 'tgdd'
 CREATE VIEW IF NOT EXISTS bigdata.price_window_stats AS
 SELECT
-    tupleElement(w, 1)                          AS window_size,
-    platform,
-    product_key,
-    sku_id,
-    any(master_id)                              AS master_id,
-    count()                                     AS event_count,
-    min(price_current)                          AS price_min,
-    max(price_current)                          AS price_max,
-    avg(price_current)                          AS price_avg,
-    argMax(price_current, event_time)           AS price_last,
-    sum(is_anomaly)                             AS anomaly_count,
-    max(event_time)                             AS last_event_time
-FROM bigdata.price_realtime FINAL
-ARRAY JOIN [('1h', 3600), ('24h', 86400)] AS w
-WHERE ingest_source != 'test'
-  AND date >= toDate(now64(3, 'UTC') - INTERVAL 1 DAY)     -- chỉ đọc partition 2 ngày gần nhất
-  AND event_time >= now64(3, 'UTC') - toIntervalSecond(tupleElement(w, 2))
-GROUP BY window_size, platform, product_key, sku_id;
+    window_size, platform, product_key, sku_id, master_id,
+    event_count, price_min, price_max, price_avg, price_median,
+    round((price_max - price_min) / price_min * 100, 2)              AS price_range_pct,   -- mức dao động
+    price_first, price_last,
+    round((price_last - price_first) / price_first * 100, 2)         AS price_change_pct,  -- đầu -> cuối cửa sổ
+    -- số lần giá đổi giữa hai sự kiện liên tiếp (theo event_time)
+    length(arrayFilter(d -> d != 0, arrayDifference(prices)))        AS n_price_changes,
+    anomaly_count, first_event_time, last_event_time
+FROM
+(
+    SELECT
+        tupleElement(w, 1)                                           AS window_size,
+        platform, product_key, sku_id,
+        any(master_id)                                               AS master_id,
+        count()                                                      AS event_count,
+        min(price_current)                                           AS price_min,
+        max(price_current)                                           AS price_max,
+        avg(price_current)                                           AS price_avg,
+        median(price_current)                                        AS price_median,
+        argMin(price_current, event_time)                            AS price_first,
+        argMax(price_current, event_time)                            AS price_last,
+        arrayMap(x -> tupleElement(x, 2), arraySort(groupArray((event_time, price_current)))) AS prices,
+        sum(is_anomaly)                                              AS anomaly_count,
+        min(event_time)                                              AS first_event_time,
+        max(event_time)                                              AS last_event_time
+    FROM bigdata.price_realtime FINAL
+    ARRAY JOIN [('1h', 3600), ('24h', 86400)] AS w
+    WHERE ingest_source != 'test'
+      AND date >= toDate(now64(3, 'UTC') - INTERVAL 1 DAY)            -- chỉ đọc partition 2 ngày gần nhất
+      AND event_time >= now64(3, 'UTC') - toIntervalSecond(tupleElement(w, 2))
+    GROUP BY window_size, platform, product_key, sku_id
+);

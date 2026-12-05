@@ -140,7 +140,12 @@ def main(argv=None):
         f"SELECT {', '.join(ALERT_COLS)} FROM bigdata.price_alerts FINAL "
         f"WHERE date IN ({', '.join(repr(d) for d in days)}) ORDER BY alert_id")
     ts_cols = ("event_time", "alert_time", "verified_at", "updated_at")
+    # JSON của ClickHouse ghi Float64 nguyên (20000000) thành số nguyên: ép về float cho cột double của Spark
+    float_cols = ("discount_pct", "baseline_median", "baseline_mad", "baseline_original", "market_median",
+                  "anomaly_score", "latency_sec")
     for a in archive:
+        for c in float_cols:
+            a[c] = None if a[c] is None else float(a[c])
         for c in ts_cols:
             a[c] = None if a[c] is None else (datetime.strptime(a[c][:23], "%Y-%m-%d %H:%M:%S.%f")
                                               .replace(tzinfo=timezone.utc))

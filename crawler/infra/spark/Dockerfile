@@ -13,4 +13,7 @@ FROM ${SPARK_BASE}
 USER root
 COPY requirements.txt /tmp/requirements-gold.txt
 RUN pip3 install --no-cache-dir -r /tmp/requirements-gold.txt && rm /tmp/requirements-gold.txt
+# User spark có HOME=/nonexistent: huggingface_hub (hf_xet) không ghi được cache khi tải model -> để cache
+# trong volume spark-work (cùng chỗ --model-cache), tải một lần dùng mãi
+ENV HF_HOME=/opt/spark/work-dir/.cache/huggingface
 USER spark
