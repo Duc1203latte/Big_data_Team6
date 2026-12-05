@@ -43,7 +43,8 @@ Hai nguyên tắc mọi tầng phải giữ:
 | 5 | thành viên 4 | Serving, dashboard, kiểm thử tải, báo cáo chất lượng | mục 4 dưới đây | **Chưa bắt đầu** |
 
 **Có trong đề xuất nhưng chưa ai làm (nhóm cần quyết làm tiếp hay ghi vào giới hạn của báo cáo):**
-Shopee, Lazada; dữ liệu ảnh, shop, đánh giá (crawler chưa thu); mô hình ML (Isolation Forest, autoencoder LSTM,
+Shopee, Lazada; ảnh sản phẩm, nội dung đánh giá (topic `raw.review` trống; Silver product chỉ có số sao, số lượt đánh
+giá, `seller_id` của Tiki); mô hình ML (Isolation Forest, autoencoder LSTM,
 XGBoost đánh giá giả, điểm rủi ro shop, đồ thị shop); Kafka nhiều bản sao (đang 1 broker).
 
 ## 3. Dữ liệu đang có (05/12/2026)
@@ -90,7 +91,9 @@ mục 5–6 và [`README-4`](crawler/README-4.md) mục 2.
      giá giữa các sàn (`price_serving`, `daily_price_stats`, `daily_price_spread`).
    - *Cảnh báo giá bất thường*: cảnh báo mới nhất, chuỗi giá của sản phẩm được chọn kèm điểm bất thường, phân bố theo
      sàn, danh mục, luật, tỉ lệ `confirmed` (`price_alerts`, `price_realtime`, `price_window_stats`).
-   - *Shop và đánh giá*: **chưa có dữ liệu** (mục 2), chờ nhóm quyết.
+   - *Shop và đánh giá*: đề xuất cần điểm rủi ro shop, tỉ lệ đánh giá giả, đồ thị tài khoản; **chưa có** (mục 2).
+     Hiện chỉ có trong Silver product: `rating_avg`, `rating_count`, phân bố sao, `review_count`, `sold_count`, và
+     `seller_id` (chỉ Tiki). Nhóm chọn: bỏ trang này, hoặc làm bản rút gọn (phân bố sao, shop Tiki theo số cảnh báo).
    - *Sức khoẻ hệ thống*: sự kiện mỗi phút, độ trễ p50/p95 (`latency_sec`), số sự kiện lỗi, dung lượng HDFS.
 3. **Kiểm thử tải**: tăng tốc độ bơm (`python -m jobs.replay_producer --rate <event/giây>`, hoặc kiểu
    `jobs/inject_test_events.py`), đo thông lượng và độ trễ đầu cuối tới khi hệ thống không theo kịp. Chốt với người giữ
