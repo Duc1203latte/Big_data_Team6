@@ -1,0 +1,14 @@
+apiVersion: 1
+datasources:
+  - name: ClickHouse
+    uid: clickhouse
+    type: grafana-clickhouse-datasource
+    isDefault: true
+    jsonData:
+      host: clickhouse
+      port: 9000
+      protocol: native
+      username: bigdata
+      defaultDatabase: bigdata
+    secureJsonData:
+      password: $__env{CLICKHOUSE_PASSWORD}

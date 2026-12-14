@@ -329,7 +329,30 @@ services:
       timeout: 5s
       retries: 10
 
+  grafana:
+    profiles: ["serving"]
+    image: ${GRAFANA_IMAGE:-grafana/grafana:11.3.0}
+    container_name: grafana
+    hostname: grafana
+    restart: unless-stopped
+    depends_on:
+      - clickhouse
+    environment:
+      GF_INSTALL_PLUGINS: grafana-clickhouse-datasource
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:?set CLICKHOUSE_PASSWORD in infra/.env}
+    ports:
+      - "127.0.0.1:3000:3000"           # http://localhost:3000
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+    deploy:
+      resources:
+        limits:
+          memory: 512m
+
 volumes:
+  grafana-data:
   kafka-data:
   hdfs-namenode:
   hdfs-datanode1:
