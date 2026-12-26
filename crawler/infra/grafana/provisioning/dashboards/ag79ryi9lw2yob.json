@@ -1,4 +1,33 @@
 {
+  "uid": "ag79ryi9lw2yob",
+  "title": "3. Cảnh báo và biến động giá",
+  "description": "Cảnh báo của speed layer, kết quả đối soát ban đêm, và sản phẩm biến động giá mạnh.",
+  "tags": [
+    "bigdata"
+  ],
+  "id": null,
+  "version": 1,
+  "schemaVersion": 40,
+  "editable": true,
+  "graphTooltip": 1,
+  "timezone": "browser",
+  "time": {
+    "from": "2026-11-30T17:00:00.000Z",
+    "to": "now"
+  },
+  "refresh": "1m",
+  "timepicker": {
+    "refresh_intervals": [
+      "30s",
+      "1m",
+      "5m",
+      "15m",
+      "1h"
+    ]
+  },
+  "fiscalYearStartMonth": 0,
+  "liveNow": false,
+  "weekStart": "",
   "annotations": {
     "list": [
       {
@@ -15,341 +44,132 @@
       }
     ]
   },
-  "editable": true,
-  "fiscalYearStartMonth": 0,
-  "graphTooltip": 0,
-  "id": 3,
-  "links": [],
+  "links": [
+    {
+      "title": "Trang khác",
+      "type": "dashboards",
+      "tags": [
+        "bigdata"
+      ],
+      "asDropdown": false,
+      "includeVars": false,
+      "keepTime": true,
+      "targetBlank": false,
+      "icon": "external link"
+    }
+  ],
+  "templating": {
+    "list": [
+      {
+        "name": "platform",
+        "label": "Sàn",
+        "type": "custom",
+        "multi": true,
+        "includeAll": true,
+        "hide": 0,
+        "query": "Tiki : tiki,Hoàng Hà : hoangha,TGDD : tgdd,FPT Shop : fptshop,CellphoneS : cellphones",
+        "options": [],
+        "allValue": "'__all'",
+        "current": {
+          "selected": true,
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        }
+      },
+      {
+        "name": "category",
+        "label": "Danh mục",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-clickhouse-datasource",
+          "uid": "clickhouse"
+        },
+        "query": {
+          "rawSql": "SELECT category, transform(toString(category), ['phone', 'laptop', 'tablet', 'watch', 'audio', 'accessory', 'other'], ['Điện thoại', 'Laptop', 'Máy tính bảng', 'Đồng hồ', 'Âm thanh', 'Phụ kiện', 'Khác'], toString(category)) FROM (SELECT DISTINCT category FROM bigdata.price_batch_daily WHERE category != '') ORDER BY category",
+          "editorType": "sql",
+          "refId": "Varcategory"
+        },
+        "definition": "SELECT category, transform(toString(category), ['phone', 'laptop', 'tablet', 'watch', 'audio', 'accessory', 'other'], ['Điện thoại', 'Laptop', 'Máy tính bảng', 'Đồng hồ', 'Âm thanh', 'Phụ kiện', 'Khác'], toString(category)) FROM (SELECT DISTINCT category FROM bigdata.price_batch_daily WHERE category != '') ORDER BY category",
+        "refresh": 1,
+        "sort": 0,
+        "multi": true,
+        "includeAll": true,
+        "hide": 0,
+        "options": [],
+        "regex": "",
+        "allValue": "'__all'",
+        "current": {
+          "selected": true,
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        }
+      },
+      {
+        "name": "brand",
+        "label": "Thương hiệu",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-clickhouse-datasource",
+          "uid": "clickhouse"
+        },
+        "query": {
+          "rawSql": "SELECT b FROM (SELECT ifNull(brand, 'unknown') AS b, count() AS n FROM bigdata.price_batch_daily WHERE ('__all' IN (${category:singlequote}) OR category IN (${category:singlequote})) GROUP BY b) ORDER BY n DESC",
+          "editorType": "sql",
+          "refId": "Varbrand"
+        },
+        "definition": "SELECT b FROM (SELECT ifNull(brand, 'unknown') AS b, count() AS n FROM bigdata.price_batch_daily WHERE ('__all' IN (${category:singlequote}) OR category IN (${category:singlequote})) GROUP BY b) ORDER BY n DESC",
+        "refresh": 1,
+        "sort": 0,
+        "multi": true,
+        "includeAll": true,
+        "hide": 0,
+        "options": [],
+        "regex": "",
+        "allValue": "'__all'",
+        "current": {
+          "selected": true,
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        }
+      },
+      {
+        "name": "min_price",
+        "label": "Giá sản phẩm",
+        "type": "custom",
+        "multi": false,
+        "includeAll": false,
+        "hide": 0,
+        "query": "Mọi mức giá : 0,Từ 1 triệu : 1000000,Từ 5 triệu : 5000000,Từ 10 triệu : 10000000",
+        "options": [],
+        "current": {
+          "selected": true,
+          "text": "Từ 1 triệu",
+          "value": "1000000"
+        }
+      }
+    ]
+  },
   "panels": [
     {
+      "type": "stat",
+      "title": "Cảnh báo",
+      "description": "",
       "datasource": {
         "type": "grafana-clickhouse-datasource",
         "uid": "clickhouse"
       },
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "thresholds"
-          },
-          "custom": {
-            "align": "auto",
-            "cellOptions": {
-              "type": "auto"
-            },
-            "inspect": false
-          },
-          "mappings": [],
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              },
-              {
-                "color": "red",
-                "value": 80
-              }
-            ]
-          }
-        },
-        "overrides": []
-      },
-      "gridPos": {
-        "h": 8,
-        "w": 12,
-        "x": 0,
-        "y": 0
-      },
-      "id": 4,
-      "options": {
-        "cellHeight": "sm",
-        "footer": {
-          "countRows": false,
-          "fields": "",
-          "reducer": [
-            "sum"
-          ],
-          "show": false
-        },
-        "showHeader": true
-      },
-      "pluginVersion": "11.3.0",
-      "targets": [
-        {
-          "editorType": "sql",
-          "format": 1,
-          "meta": {
-            "builderOptions": {
-              "columns": [],
-              "database": "",
-              "limit": 1000,
-              "meta": {},
-              "mode": "list",
-              "queryType": "table",
-              "table": ""
-            }
-          },
-          "pluginVersion": "4.25.0",
-          "queryType": "table",
-          "rawSql": "SELECT toTimeZone(alert_time, 'Asia/Ho_Chi_Minh') AS time_vn,\r\n       platform, name_raw, price_current, baseline_median,\r\n       round(anomaly_score, 2) AS score, anomaly_reason, status\r\nFROM bigdata.price_alerts FINAL\r\nWHERE ingest_source != 'test'\r\nORDER BY alert_time DESC\r\nLIMIT 50",
-          "refId": "A"
-        }
-      ],
-      "title": "Danh sách cảnh báo mới nhất theo giờ VN",
-      "type": "table"
-    },
-    {
-      "datasource": {
-        "type": "grafana-clickhouse-datasource",
-        "uid": "clickhouse"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "palette-classic"
-          },
-          "custom": {
-            "axisBorderShow": false,
-            "axisCenteredZero": false,
-            "axisColorMode": "text",
-            "axisLabel": "",
-            "axisPlacement": "auto",
-            "fillOpacity": 80,
-            "gradientMode": "none",
-            "hideFrom": {
-              "legend": false,
-              "tooltip": false,
-              "viz": false
-            },
-            "lineWidth": 1,
-            "scaleDistribution": {
-              "type": "linear"
-            },
-            "thresholdsStyle": {
-              "mode": "off"
-            }
-          },
-          "mappings": [],
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green"
-              },
-              {
-                "color": "red",
-                "value": 80
-              }
-            ]
-          }
-        },
-        "overrides": []
-      },
-      "gridPos": {
-        "h": 8,
-        "w": 12,
-        "x": 0,
-        "y": 0
-      },
-      "id": 3,
-      "options": {
-        "barRadius": 0,
-        "barWidth": 0.97,
-        "fullHighlight": false,
-        "groupWidth": 0.7,
-        "legend": {
-          "calcs": [],
-          "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": true
-        },
-        "orientation": "auto",
-        "showValue": "auto",
-        "stacking": "none",
-        "tooltip": {
-          "mode": "single",
-          "sort": "none"
-        },
-        "xTickLabelRotation": 0,
-        "xTickLabelSpacing": 0
-      },
-      "pluginVersion": "11.3.0",
-      "targets": [
-        {
-          "editorType": "sql",
-          "format": 1,
-          "meta": {
-            "builderOptions": {
-              "columns": [],
-              "database": "",
-              "limit": 1000,
-              "meta": {},
-              "mode": "list",
-              "queryType": "table",
-              "table": ""
-            }
-          },
-          "pluginVersion": "4.25.0",
-          "queryType": "table",
-          "rawSql": "SELECT platform, anomaly_reason, count() AS alerts\r\nFROM bigdata.price_alerts FINAL\r\nWHERE ingest_source != 'test'\r\nGROUP BY platform, anomaly_reason\r\nORDER BY alerts DESC\r\nLIMIT 15",
-          "refId": "A"
-        }
-      ],
-      "title": "Phân bố cảnh báo theo sàn và luật phát hiện",
-      "type": "barchart"
-    },
-    {
-      "datasource": {
-        "type": "grafana-clickhouse-datasource",
-        "uid": "clickhouse"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "palette-classic"
-          },
-          "custom": {
-            "axisBorderShow": false,
-            "axisCenteredZero": false,
-            "axisColorMode": "text",
-            "axisLabel": "",
-            "axisPlacement": "auto",
-            "fillOpacity": 80,
-            "gradientMode": "none",
-            "hideFrom": {
-              "legend": false,
-              "tooltip": false,
-              "viz": false
-            },
-            "lineWidth": 1,
-            "scaleDistribution": {
-              "type": "linear"
-            },
-            "thresholdsStyle": {
-              "mode": "off"
-            }
-          },
-          "mappings": [],
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green"
-              },
-              {
-                "color": "red",
-                "value": 80
-              }
-            ]
-          }
-        },
-        "overrides": []
-      },
-      "gridPos": {
-        "h": 8,
-        "w": 12,
-        "x": 0,
-        "y": 8
-      },
-      "id": 2,
-      "options": {
-        "barRadius": 0,
-        "barWidth": 0.97,
-        "fullHighlight": false,
-        "groupWidth": 0.7,
-        "legend": {
-          "calcs": [],
-          "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": true
-        },
-        "orientation": "auto",
-        "showValue": "auto",
-        "stacking": "none",
-        "tooltip": {
-          "mode": "single",
-          "sort": "none"
-        },
-        "xTickLabelRotation": 0,
-        "xTickLabelSpacing": 0
-      },
-      "pluginVersion": "11.3.0",
-      "targets": [
-        {
-          "editorType": "sql",
-          "format": 1,
-          "meta": {
-            "builderOptions": {
-              "columns": [],
-              "database": "",
-              "limit": 1000,
-              "meta": {},
-              "mode": "list",
-              "queryType": "table",
-              "table": ""
-            }
-          },
-          "pluginVersion": "4.25.0",
-          "queryType": "table",
-          "rawSql": "SELECT status, count() AS total\r\nFROM bigdata.price_alerts FINAL\r\nWHERE ingest_source != 'test'\r\nGROUP BY status\r\nORDER BY total DESC",
-          "refId": "A"
-        }
-      ],
-      "title": "Phân bố trạng thái cảnh báo",
-      "type": "barchart"
-    },
-    {
-      "datasource": {
-        "type": "grafana-clickhouse-datasource",
-        "uid": "clickhouse"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "thresholds"
-          },
-          "mappings": [],
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green"
-              },
-              {
-                "color": "red",
-                "value": 80
-              }
-            ]
-          }
-        },
-        "overrides": []
-      },
-      "gridPos": {
-        "h": 8,
-        "w": 12,
-        "x": 0,
-        "y": 16
-      },
-      "id": 1,
-      "options": {
-        "colorMode": "value",
-        "graphMode": "area",
-        "justifyMode": "auto",
-        "orientation": "auto",
-        "percentChangeColorMode": "standard",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "showPercentChange": false,
-        "textMode": "auto",
-        "wideLayout": true
-      },
-      "pluginVersion": "11.3.0",
       "targets": [
         {
           "datasource": {
@@ -358,37 +178,1594 @@
           },
           "editorType": "sql",
           "format": 1,
-          "meta": {
-            "builderOptions": {
-              "columns": [],
-              "database": "",
-              "limit": 1000,
-              "meta": {},
-              "mode": "list",
-              "queryType": "table",
-              "table": ""
-            }
-          },
-          "pluginVersion": "4.25.0",
           "queryType": "table",
-          "rawSql": "SELECT round(countIf(status = 'confirmed') * 100.0 / count(), 2) AS confirmed_pct\r\nFROM bigdata.price_alerts FINAL\r\nWHERE ingest_source != 'test'",
-          "refId": "A"
+          "rawSql": "SELECT count() FROM bigdata.price_alerts FINAL WHERE ingest_source != 'test' AND $__dateFilter(date) AND ('__all' IN (${platform:singlequote}) OR platform IN (${platform:singlequote})) AND (('__all' IN (${category:singlequote}) AND '__all' IN (${brand:singlequote})) OR product_key IN (SELECT product_key FROM bigdata.price_batch_daily WHERE ('__all' IN (${category:singlequote}) OR category IN (${category:singlequote})) AND ('__all' IN (${brand:singlequote}) OR ifNull(brand, 'unknown') IN (${brand:singlequote}))))",
+          "refId": "A",
+          "pluginVersion": "4.26.0"
         }
       ],
-      "title": "Tỉ lệ cảnh báo xác nhận",
-      "type": "stat"
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "text": {
+          "titleSize": 15
+        }
+      },
+      "id": 1,
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Đã xác nhận",
+      "description": "Đối soát ban đêm (verify_alerts) chấm lại bằng dữ liệu batch và vẫn thấy vi phạm.",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "queryType": "table",
+          "rawSql": "SELECT countIf(status = 'confirmed') FROM bigdata.price_alerts FINAL WHERE ingest_source != 'test' AND $__dateFilter(date) AND ('__all' IN (${platform:singlequote}) OR platform IN (${platform:singlequote})) AND (('__all' IN (${category:singlequote}) AND '__all' IN (${brand:singlequote})) OR product_key IN (SELECT product_key FROM bigdata.price_batch_daily WHERE ('__all' IN (${category:singlequote}) OR category IN (${category:singlequote})) AND ('__all' IN (${brand:singlequote}) OR ifNull(brand, 'unknown') IN (${brand:singlequote}))))",
+          "refId": "A",
+          "pluginVersion": "4.26.0"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "text": {
+          "titleSize": 15
+        }
+      },
+      "id": 2,
+      "gridPos": {
+        "x": 4,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Báo nhầm",
+      "description": "Đối soát ban đêm chấm lại và không còn thấy vi phạm.",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "queryType": "table",
+          "rawSql": "SELECT countIf(status = 'false_positive') FROM bigdata.price_alerts FINAL WHERE ingest_source != 'test' AND $__dateFilter(date) AND ('__all' IN (${platform:singlequote}) OR platform IN (${platform:singlequote})) AND (('__all' IN (${category:singlequote}) AND '__all' IN (${brand:singlequote})) OR product_key IN (SELECT product_key FROM bigdata.price_batch_daily WHERE ('__all' IN (${category:singlequote}) OR category IN (${category:singlequote})) AND ('__all' IN (${brand:singlequote}) OR ifNull(brand, 'unknown') IN (${brand:singlequote}))))",
+          "refId": "A",
+          "pluginVersion": "4.26.0"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "text": {
+          "titleSize": 15
+        }
+      },
+      "id": 3,
+      "gridPos": {
+        "x": 8,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Chờ đối soát",
+      "description": "Cảnh báo chưa qua đối soát ban đêm (cần cụm batch chạy).",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "queryType": "table",
+          "rawSql": "SELECT countIf(status = 'new') FROM bigdata.price_alerts FINAL WHERE ingest_source != 'test' AND $__dateFilter(date) AND ('__all' IN (${platform:singlequote}) OR platform IN (${platform:singlequote})) AND (('__all' IN (${category:singlequote}) AND '__all' IN (${brand:singlequote})) OR product_key IN (SELECT product_key FROM bigdata.price_batch_daily WHERE ('__all' IN (${category:singlequote}) OR category IN (${category:singlequote})) AND ('__all' IN (${brand:singlequote}) OR ifNull(brand, 'unknown') IN (${brand:singlequote}))))",
+          "refId": "A",
+          "pluginVersion": "4.26.0"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "orange",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "text": {
+          "titleSize": 15
+        }
+      },
+      "id": 4,
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Tỉ lệ xác nhận",
+      "description": "Trong số cảnh báo đã đối soát, bao nhiêu % được xác nhận.",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "queryType": "table",
+          "rawSql": "SELECT countIf(status = 'confirmed') * 100 / nullIf(countIf(status != 'new'), 0) FROM bigdata.price_alerts FINAL WHERE ingest_source != 'test' AND $__dateFilter(date) AND ('__all' IN (${platform:singlequote}) OR platform IN (${platform:singlequote})) AND (('__all' IN (${category:singlequote}) AND '__all' IN (${brand:singlequote})) OR product_key IN (SELECT product_key FROM bigdata.price_batch_daily WHERE ('__all' IN (${category:singlequote}) OR category IN (${category:singlequote})) AND ('__all' IN (${brand:singlequote}) OR ifNull(brand, 'unknown') IN (${brand:singlequote}))))",
+          "refId": "A",
+          "pluginVersion": "4.26.0"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          },
+          "decimals": 1
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "text": {
+          "titleSize": 15
+        }
+      },
+      "id": 5,
+      "gridPos": {
+        "x": 16,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Sản phẩm bị cảnh báo",
+      "description": "",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "queryType": "table",
+          "rawSql": "SELECT uniqExact(product_key) FROM bigdata.price_alerts FINAL WHERE ingest_source != 'test' AND $__dateFilter(date) AND ('__all' IN (${platform:singlequote}) OR platform IN (${platform:singlequote})) AND (('__all' IN (${category:singlequote}) AND '__all' IN (${brand:singlequote})) OR product_key IN (SELECT product_key FROM bigdata.price_batch_daily WHERE ('__all' IN (${category:singlequote}) OR category IN (${category:singlequote})) AND ('__all' IN (${brand:singlequote}) OR ifNull(brand, 'unknown') IN (${brand:singlequote}))))",
+          "refId": "A",
+          "pluginVersion": "4.26.0"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "text": {
+          "titleSize": 15
+        }
+      },
+      "id": 6,
+      "gridPos": {
+        "x": 20,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Cảnh báo theo ngày, theo luật",
+      "description": "Một cảnh báo có thể vi phạm nhiều luật nên tổng cột có thể lớn hơn số cảnh báo.",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "editorType": "sql",
+          "format": 0,
+          "queryType": "timeseries",
+          "rawSql": "SELECT toDateTime(date) AS time, multiIf(r = 'HISTORY_DEVIATION_UP', 'Tăng bất thường', r = 'HISTORY_DEVIATION_DOWN', 'Giảm bất thường', r = 'CHEAPER_THAN_MARKET', 'Rẻ hơn sàn khác', r = 'FAKE_DISCOUNT', 'Khuyến mãi ảo', r) AS luat, count() AS n FROM bigdata.price_alerts FINAL ARRAY JOIN splitByChar(',', anomaly_reason) AS r WHERE ingest_source != 'test' AND $__dateFilter(date) AND ('__all' IN (${platform:singlequote}) OR platform IN (${platform:singlequote})) AND (('__all' IN (${category:singlequote}) AND '__all' IN (${brand:singlequote})) OR product_key IN (SELECT product_key FROM bigdata.price_batch_daily WHERE ('__all' IN (${category:singlequote}) OR category IN (${category:singlequote})) AND ('__all' IN (${brand:singlequote}) OR ifNull(brand, 'unknown') IN (${brand:singlequote})))) GROUP BY time, luat ORDER BY time",
+          "refId": "A",
+          "pluginVersion": "4.26.0"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "custom": {
+            "drawStyle": "bars",
+            "lineWidth": 2,
+            "fillOpacity": 80,
+            "gradientMode": "none",
+            "lineInterpolation": "linear",
+            "barAlignment": 0,
+            "showPoints": "never",
+            "pointSize": 5,
+            "spanNulls": false,
+            "insertNulls": false,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            },
+            "axisPlacement": "auto",
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "color": {
+            "mode": "palette-classic"
+          },
+          "displayName": "${__field.labels.luat}"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Tăng bất thường"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#F2495C"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Giảm bất thường"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#5794F2"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Rẻ hơn sàn khác"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#FF9830"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Khuyến mãi ảo"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#B877D9"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "id": 7,
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 12,
+        "h": 9
+      }
+    },
+    {
+      "type": "barchart",
+      "title": "Cảnh báo theo sàn và luật",
+      "description": "",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "queryType": "table",
+          "rawSql": "SELECT transform(toString(platform), ['tiki', 'hoangha', 'tgdd', 'fptshop', 'cellphones'], ['Tiki', 'Hoàng Hà', 'TGDD', 'FPT Shop', 'CellphoneS'], toString(platform)) AS `Sàn`, countIf(has(r, 'HISTORY_DEVIATION_UP')) AS `Tăng bất thường`, countIf(has(r, 'HISTORY_DEVIATION_DOWN')) AS `Giảm bất thường`, countIf(has(r, 'CHEAPER_THAN_MARKET')) AS `Rẻ hơn sàn khác`, countIf(has(r, 'FAKE_DISCOUNT')) AS `Khuyến mãi ảo` FROM (SELECT platform, splitByChar(',', anomaly_reason) AS r FROM bigdata.price_alerts FINAL WHERE ingest_source != 'test' AND $__dateFilter(date) AND ('__all' IN (${platform:singlequote}) OR platform IN (${platform:singlequote})) AND (('__all' IN (${category:singlequote}) AND '__all' IN (${brand:singlequote})) OR product_key IN (SELECT product_key FROM bigdata.price_batch_daily WHERE ('__all' IN (${category:singlequote}) OR category IN (${category:singlequote})) AND ('__all' IN (${brand:singlequote}) OR ifNull(brand, 'unknown') IN (${brand:singlequote}))))) GROUP BY platform ORDER BY count() DESC",
+          "refId": "A",
+          "pluginVersion": "4.26.0"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "custom": {
+            "fillOpacity": 85,
+            "lineWidth": 0,
+            "gradientMode": "none",
+            "axisPlacement": "auto",
+            "scaleDistribution": {
+              "type": "linear"
+            }
+          },
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Tăng bất thường"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#F2495C"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Giảm bất thường"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#5794F2"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Rẻ hơn sàn khác"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#FF9830"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Khuyến mãi ảo"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#B877D9"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "orientation": "horizontal",
+        "stacking": "normal",
+        "showValue": "never",
+        "groupWidth": 0.75,
+        "barWidth": 0.9,
+        "xTickLabelRotation": 0,
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "id": 8,
+      "gridPos": {
+        "x": 12,
+        "y": 4,
+        "w": 12,
+        "h": 9
+      }
+    },
+    {
+      "type": "table",
+      "title": "Chi tiết cảnh báo (mới nhất trước) · bấm tên để so giá",
+      "description": "",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "queryType": "table",
+          "rawSql": "SELECT alert_time, transform(toString(platform), ['tiki', 'hoangha', 'tgdd', 'fptshop', 'cellphones'], ['Tiki', 'Hoàng Hà', 'TGDD', 'FPT Shop', 'CellphoneS'], toString(platform)) AS san, name_raw, master_id, price_current, baseline_median, (price_current - baseline_median) / baseline_median * 100 AS lech, market_median, arrayStringConcat(arrayMap(x -> multiIf(x = 'HISTORY_DEVIATION_UP', 'Tăng bất thường', x = 'HISTORY_DEVIATION_DOWN', 'Giảm bất thường', x = 'CHEAPER_THAN_MARKET', 'Rẻ hơn sàn khác', x = 'FAKE_DISCOUNT', 'Khuyến mãi ảo', x), splitByChar(',', anomaly_reason)), ', ') AS luat, anomaly_score, status FROM bigdata.price_alerts FINAL WHERE ingest_source != 'test' AND $__dateFilter(date) AND ('__all' IN (${platform:singlequote}) OR platform IN (${platform:singlequote})) AND (('__all' IN (${category:singlequote}) AND '__all' IN (${brand:singlequote})) OR product_key IN (SELECT product_key FROM bigdata.price_batch_daily WHERE ('__all' IN (${category:singlequote}) OR category IN (${category:singlequote})) AND ('__all' IN (${brand:singlequote}) OR ifNull(brand, 'unknown') IN (${brand:singlequote})))) ORDER BY alert_time DESC LIMIT 500",
+          "refId": "A",
+          "pluginVersion": "4.26.0"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "filterable": true,
+            "inspect": false
+          },
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "master_id"
+            },
+            "properties": [
+              {
+                "id": "custom.hidden",
+                "value": true
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "alert_time"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Thời gian"
+              },
+              {
+                "id": "custom.width",
+                "value": 160
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "san"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Sàn"
+              },
+              {
+                "id": "custom.width",
+                "value": 100
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "Tiki": {
+                        "color": "#3274D9",
+                        "index": 0
+                      },
+                      "Hoàng Hà": {
+                        "color": "#FF9830",
+                        "index": 1
+                      },
+                      "TGDD": {
+                        "color": "#FADE2A",
+                        "index": 2
+                      },
+                      "FPT Shop": {
+                        "color": "#73BF69",
+                        "index": 3
+                      },
+                      "CellphoneS": {
+                        "color": "#F2495C",
+                        "index": 4
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "name_raw"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Sản phẩm"
+              },
+              {
+                "id": "custom.width",
+                "value": 360
+              },
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Xem so giá trên các sàn",
+                    "url": "/d/bdproductcompare/so-gia-mot-san-pham?var-search=${__data.fields.master_id}&var-product=${__data.fields.master_id}&${__url_time_range}"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "price_current"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Giá lúc báo (₫)"
+              },
+              {
+                "id": "unit",
+                "value": "locale"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "baseline_median"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Giá trung vị (₫)"
+              },
+              {
+                "id": "unit",
+                "value": "locale"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "lech"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Lệch so với trung vị"
+              },
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "#5794F2",
+                      "value": null
+                    },
+                    {
+                      "color": "text",
+                      "value": 0
+                    },
+                    {
+                      "color": "#F2495C",
+                      "value": 0.001
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "market_median"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Giá sàn khác (₫)"
+              },
+              {
+                "id": "unit",
+                "value": "locale"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "luat"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Luật"
+              },
+              {
+                "id": "custom.width",
+                "value": 200
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "anomaly_score"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Điểm"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "gauge",
+                  "mode": "basic",
+                  "valueDisplayMode": "text"
+                }
+              },
+              {
+                "id": "min",
+                "value": 0
+              },
+              {
+                "id": "max",
+                "value": 1
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "continuous-GrYlRd"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "status"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Trạng thái"
+              },
+              {
+                "id": "custom.width",
+                "value": 120
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "confirmed": {
+                        "text": "Đã xác nhận",
+                        "color": "red",
+                        "index": 0
+                      },
+                      "new": {
+                        "text": "Chờ đối soát",
+                        "color": "orange",
+                        "index": 1
+                      },
+                      "false_positive": {
+                        "text": "Báo nhầm",
+                        "color": "green",
+                        "index": 2
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false,
+          "reducer": [
+            "sum"
+          ],
+          "fields": ""
+        },
+        "sortBy": []
+      },
+      "id": 9,
+      "gridPos": {
+        "x": 0,
+        "y": 13,
+        "w": 24,
+        "h": 12
+      }
+    },
+    {
+      "type": "table",
+      "title": "Giảm giá mạnh nhất trong khoảng đang chọn",
+      "description": "So giá (SKU) ngày đầu và ngày cuối có giá trong khoảng thời gian đang chọn, theo bộ lọc 'Giá sản phẩm'.",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "queryType": "table",
+          "rawSql": "SELECT product_key, any(master_id) AS master_id, transform(toString(any(platform)), ['tiki', 'hoangha', 'tgdd', 'fptshop', 'cellphones'], ['Tiki', 'Hoàng Hà', 'TGDD', 'FPT Shop', 'CellphoneS'], toString(any(platform))) AS san, argMax(name, date) AS ten, argMin(p, date) AS gia_dau, argMax(p, date) AS gia_cuoi, (gia_cuoi - gia_dau) / gia_dau * 100 AS doi, min(date) AS tu, max(date) AS den FROM (SELECT platform, product_key, sku_id, date, any(master_id) AS master_id, any(name) AS name, min(price_last) AS p FROM bigdata.price_serving WHERE $__dateFilter(date) AND ('__all' IN (${platform:singlequote}) OR platform IN (${platform:singlequote})) AND (('__all' IN (${category:singlequote}) AND '__all' IN (${brand:singlequote})) OR product_key IN (SELECT product_key FROM bigdata.price_batch_daily WHERE ('__all' IN (${category:singlequote}) OR category IN (${category:singlequote})) AND ('__all' IN (${brand:singlequote}) OR ifNull(brand, 'unknown') IN (${brand:singlequote})))) GROUP BY platform, product_key, sku_id, date) GROUP BY product_key, sku_id HAVING count() >= 2 AND gia_dau > 0 AND greatest(gia_dau, gia_cuoi) >= ${min_price} ORDER BY doi ASC LIMIT 20",
+          "refId": "A",
+          "pluginVersion": "4.26.0"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "filterable": true,
+            "inspect": false
+          },
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "product_key"
+            },
+            "properties": [
+              {
+                "id": "custom.hidden",
+                "value": true
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "master_id"
+            },
+            "properties": [
+              {
+                "id": "custom.hidden",
+                "value": true
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "san"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Sàn"
+              },
+              {
+                "id": "custom.width",
+                "value": 100
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "Tiki": {
+                        "color": "#3274D9",
+                        "index": 0
+                      },
+                      "Hoàng Hà": {
+                        "color": "#FF9830",
+                        "index": 1
+                      },
+                      "TGDD": {
+                        "color": "#FADE2A",
+                        "index": 2
+                      },
+                      "FPT Shop": {
+                        "color": "#73BF69",
+                        "index": 3
+                      },
+                      "CellphoneS": {
+                        "color": "#F2495C",
+                        "index": 4
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "ten"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Sản phẩm"
+              },
+              {
+                "id": "custom.width",
+                "value": 330
+              },
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Xem so giá trên các sàn",
+                    "url": "/d/bdproductcompare/so-gia-mot-san-pham?var-search=${__data.fields.master_id}&var-product=${__data.fields.master_id}&${__url_time_range}"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "gia_dau"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Giá đầu (₫)"
+              },
+              {
+                "id": "unit",
+                "value": "locale"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "gia_cuoi"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Giá cuối (₫)"
+              },
+              {
+                "id": "unit",
+                "value": "locale"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "doi"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Thay đổi"
+              },
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "#5794F2",
+                      "value": null
+                    },
+                    {
+                      "color": "text",
+                      "value": 0
+                    },
+                    {
+                      "color": "#F2495C",
+                      "value": 0.001
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "tu"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Từ ngày"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "den"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Đến ngày"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false,
+          "reducer": [
+            "sum"
+          ],
+          "fields": ""
+        },
+        "sortBy": []
+      },
+      "id": 10,
+      "gridPos": {
+        "x": 0,
+        "y": 25,
+        "w": 12,
+        "h": 10
+      }
+    },
+    {
+      "type": "table",
+      "title": "Tăng giá mạnh nhất trong khoảng đang chọn",
+      "description": "",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "queryType": "table",
+          "rawSql": "SELECT product_key, any(master_id) AS master_id, transform(toString(any(platform)), ['tiki', 'hoangha', 'tgdd', 'fptshop', 'cellphones'], ['Tiki', 'Hoàng Hà', 'TGDD', 'FPT Shop', 'CellphoneS'], toString(any(platform))) AS san, argMax(name, date) AS ten, argMin(p, date) AS gia_dau, argMax(p, date) AS gia_cuoi, (gia_cuoi - gia_dau) / gia_dau * 100 AS doi, min(date) AS tu, max(date) AS den FROM (SELECT platform, product_key, sku_id, date, any(master_id) AS master_id, any(name) AS name, min(price_last) AS p FROM bigdata.price_serving WHERE $__dateFilter(date) AND ('__all' IN (${platform:singlequote}) OR platform IN (${platform:singlequote})) AND (('__all' IN (${category:singlequote}) AND '__all' IN (${brand:singlequote})) OR product_key IN (SELECT product_key FROM bigdata.price_batch_daily WHERE ('__all' IN (${category:singlequote}) OR category IN (${category:singlequote})) AND ('__all' IN (${brand:singlequote}) OR ifNull(brand, 'unknown') IN (${brand:singlequote})))) GROUP BY platform, product_key, sku_id, date) GROUP BY product_key, sku_id HAVING count() >= 2 AND gia_dau > 0 AND greatest(gia_dau, gia_cuoi) >= ${min_price} ORDER BY doi DESC LIMIT 20",
+          "refId": "A",
+          "pluginVersion": "4.26.0"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "filterable": true,
+            "inspect": false
+          },
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "product_key"
+            },
+            "properties": [
+              {
+                "id": "custom.hidden",
+                "value": true
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "master_id"
+            },
+            "properties": [
+              {
+                "id": "custom.hidden",
+                "value": true
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "san"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Sàn"
+              },
+              {
+                "id": "custom.width",
+                "value": 100
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "Tiki": {
+                        "color": "#3274D9",
+                        "index": 0
+                      },
+                      "Hoàng Hà": {
+                        "color": "#FF9830",
+                        "index": 1
+                      },
+                      "TGDD": {
+                        "color": "#FADE2A",
+                        "index": 2
+                      },
+                      "FPT Shop": {
+                        "color": "#73BF69",
+                        "index": 3
+                      },
+                      "CellphoneS": {
+                        "color": "#F2495C",
+                        "index": 4
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "ten"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Sản phẩm"
+              },
+              {
+                "id": "custom.width",
+                "value": 330
+              },
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Xem so giá trên các sàn",
+                    "url": "/d/bdproductcompare/so-gia-mot-san-pham?var-search=${__data.fields.master_id}&var-product=${__data.fields.master_id}&${__url_time_range}"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "gia_dau"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Giá đầu (₫)"
+              },
+              {
+                "id": "unit",
+                "value": "locale"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "gia_cuoi"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Giá cuối (₫)"
+              },
+              {
+                "id": "unit",
+                "value": "locale"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "doi"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Thay đổi"
+              },
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "#5794F2",
+                      "value": null
+                    },
+                    {
+                      "color": "text",
+                      "value": 0
+                    },
+                    {
+                      "color": "#F2495C",
+                      "value": 0.001
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "tu"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Từ ngày"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "den"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Đến ngày"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false,
+          "reducer": [
+            "sum"
+          ],
+          "fields": ""
+        },
+        "sortBy": []
+      },
+      "id": 11,
+      "gridPos": {
+        "x": 12,
+        "y": 25,
+        "w": 12,
+        "h": 10
+      }
     }
-  ],
-  "preload": false,
-  "schemaVersion": 40,
-  "tags": [],
-  "templating": {
-    "list": []
-  },
-  "timepicker": {},
-  "timezone": "browser",
-  "title": "Cảnh báo giá bất thường",
-  "uid": "ag79ryi9lw2yob",
-  "version": 2,
-  "weekStart": ""
+  ]
 }
