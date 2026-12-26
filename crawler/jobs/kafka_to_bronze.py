@@ -14,6 +14,11 @@ lại không mất không trùng. KHÔNG xoá thư mục checkpoint: xoá là đ
 
 Chạy (trong thư mục crawler/):
     bash spark/submit.sh --name kafka-to-bronze --detach --conf spark.cores.max=1 jobs/kafka_to_bronze.py
+Kafka đã xoá message mà checkpoint chưa đọc (cụm tắt lâu hơn retention 3 ngày) thì job dừng với lỗi
+"Some data may have been lost". Bù phần thiếu từ landing/ (replay_producer), rồi chạy MỘT LẦN với
+--allow-data-loss để đi tiếp từ offset sớm nhất Kafka còn giữ; xong tạo lại container không có cờ này:
+    docker rm -f kafka-to-bronze
+    bash spark/submit.sh --name kafka-to-bronze --detach --conf spark.cores.max=1 jobs/kafka_to_bronze.py --allow-data-loss
 Thử trên topic tạm, chạy hết dữ liệu đang có rồi dừng:
     bash spark/submit.sh jobs/kafka_to_bronze.py --topic-prefix test.k2b. \
         --bronze-root /tmp/k2b/bronze --checkpoint-root /tmp/k2b/checkpoints --available-now
@@ -48,6 +53,9 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
                         help="maxOffsetsPerTrigger: số message tối đa mỗi micro-batch (chặn tải, tránh OOM)")
     parser.add_argument("--available-now", action="store_true",
                         help="xử lý hết dữ liệu đang có trong topic rồi dừng (thử nghiệm / đuổi kịp)")
+    parser.add_argument("--allow-data-loss", action="store_true",
+                        help="message đã bị Kafka xoá thì bỏ qua và đi tiếp (failOnDataLoss=false); "
+                             "chỉ dùng một lần sau khi đã bù phần thiếu từ landing/")
     args = parser.parse_args(argv)
     args.event_types = args.event_types or list(EVENT_TYPES)
     return args
@@ -90,6 +98,8 @@ def start_query(spark: SparkSession, event_type: str, args: argparse.Namespace) 
                 .option("startingOffsets", "earliest")      # chỉ dùng lần đầu; sau đó checkpoint quyết định
                 .option("maxOffsetsPerTrigger", args.max_offsets)
                 .option("includeHeaders", "true")           # để lấy header ingest_source
+                # Mặc định dừng khi Kafka đã xoá message chưa đọc, để biết mà bù từ landing/
+                .option("failOnDataLoss", "false" if args.allow_data_loss else "true")
                 .load())
 
     writer = (to_bronze(kafka_df).writeStream
