@@ -1,0 +1,35 @@
+<!--
+  Giới hạn log nội bộ của ClickHouse (bảng system.*_log). Mặc định trace_log, text_log không có TTL và text_log ghi
+  mức trace: sau 2 ngày chạy 24/7 đã chiếm > 5 GB đĩa và ClickHouse liên tục gộp các bảng này ở nền (CPU, RAM trong
+  container 1,5 GB). Partition theo ngày để TTL bỏ nguyên partition thay vì viết lại part.
+
+  Đổi định nghĩa bảng log thì lúc khởi động ClickHouse đổi tên bảng cũ thành <tên>_0 và tạo bảng mới; bảng _0 không
+  tự xoá: DROP TABLE system.trace_log_0 (tương tự các bảng _0 khác).
+-->
+<clickhouse>
+    <text_log>
+        <level>warning</level>
+        <partition_by>event_date</partition_by>
+        <ttl>event_date + INTERVAL 3 DAY DELETE</ttl>
+    </text_log>
+    <trace_log>
+        <partition_by>event_date</partition_by>
+        <ttl>event_date + INTERVAL 3 DAY DELETE</ttl>
+    </trace_log>
+    <metric_log>
+        <partition_by>event_date</partition_by>
+        <ttl>event_date + INTERVAL 3 DAY DELETE</ttl>
+    </metric_log>
+    <asynchronous_metric_log>
+        <partition_by>event_date</partition_by>
+        <ttl>event_date + INTERVAL 3 DAY DELETE</ttl>
+    </asynchronous_metric_log>
+    <query_log>
+        <partition_by>event_date</partition_by>
+        <ttl>event_date + INTERVAL 7 DAY DELETE</ttl>
+    </query_log>
+    <part_log>
+        <partition_by>event_date</partition_by>
+        <ttl>event_date + INTERVAL 7 DAY DELETE</ttl>
+    </part_log>
+</clickhouse>

@@ -133,10 +133,16 @@ export_clickhouse() {
   mkdir -p "$dir" || return 1
   ch -q "SELECT name, engine FROM system.tables WHERE database = 'bigdata' AND engine NOT LIKE '%View' ORDER BY name" \
     > "$dir/.tables" || return 1
+  # Container ClickHouse chỉ có 1,5 GB, client và server dùng chung. Mặc định một row group Parquet là 1 triệu dòng
+  # (client giữ cả khối trong RAM) và FINAL gộp cả bảng một lúc: price_realtime > 1 triệu dòng làm lỗi hết RAM
+  # (27-28/12). Bảng chia partition theo date, khoá dedup có event_id nên bản trùng luôn cùng partition: FINAL từng
+  # partition cho kết quả như nhau. Đo 28/12: 1,28 triệu dòng, 0,6 s, 130 MB phía server.
   while IFS=$'\t' read -r name engine; do
     final=""
     [[ "$engine" == Replacing* ]] && final="FINAL"
     ch --output_format_parquet_compression_method=zstd \
+      --output_format_parquet_row_group_size=100000 --output_format_parquet_row_group_size_bytes=67108864 \
+      --do_not_merge_across_partitions_select_final=1 --max_threads=2 \
       -q "SELECT * FROM bigdata.$name $final FORMAT Parquet" > "$dir/$name.parquet" || return 1
   done < "$dir/.tables"
   rm -f "$dir/.tables"
