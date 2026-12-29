@@ -104,5 +104,44 @@ Trên 500 cặp đã gán nhãn tay, ngưỡng 0,85: precision 90,2%, recall 94,
 32 MB. ClickHouse: `price_batch_daily` 410.026 dòng (41 MB), `price_realtime` 805.544 dòng (40 MB). Redis 482 khoá
 `price:last`. `landing/` 6,2 GB.
 
-**Chưa làm:** kiểm thử tải (bơm sự kiện với tốc độ tăng dần, đo thông lượng và độ trễ tới khi hệ thống không theo
-kịp). Cần chốt với người giữ máy chính trước khi bơm vào cụm đang chạy thật (README gốc mục 4).
+Số liệu chốt cho báo cáo (01/11 – hết 28/12/2026, lần chạy đêm 29/12) ở README gốc mục 3; cách kiểm tra như trên, kết
+quả vẫn khớp: 43/43 ngày Silver khớp `landing/` (8.538.074 sự kiện giá, 243 dòng trùng đã bỏ), speed layer khớp batch
+các ngày 26, 27, 28/12, 1.279 cảnh báo đã đối soát hết, tỉ lệ xác nhận 86,6%.
+
+## 4. Kiểm thử tải speed layer (29/12/2026)
+
+`jobs/load_test.py` bơm sự kiện giá vào topic `test.price` theo bậc tốc độ tăng dần, đo số sự kiện đã chấm trong
+ClickHouse, backlog, độ trễ `latency_sec` và RAM container (`docker stats`) mỗi 10 giây. Sự kiện dùng `sku_id` thật
+(3.000 SKU có giá ngày gần nhất trong `price_batch_daily`), `event_id` uuid5 theo mã lần chạy, `ingest_source = 'test'`
+và tiền tố `[LOADTEST <run_id>]` trong tên, nên không vào Bronze, Silver, dashboard hay `verify_alerts`. Tự dừng khi
+backlog quá 60 giây hoặc RAM một container quá 90%.
+
+```bash
+cd crawler && source .venv/bin/activate
+python -m jobs.load_test --dry-run                         # chỉ dựng sự kiện, không gửi
+python -m jobs.load_test                                   # 50, 100, 200, 400, 800, 1600 ev/s, mỗi bậc 120 s
+python -m jobs.load_test --rates 1000,2000 --step-seconds 60
+python -m jobs.load_test --cleanup <run_id>                # xoá dòng test khỏi price_realtime, price_alerts
+```
+
+Kết quả lưu ở `logs/load_test_<run_id>.json`. Hai lần chạy ngày 29/12, crawler vẫn chạy thật, đã dọn dòng test:
+
+| Lần | Mục tiêu (ev/s) | Chấm được (ev/s) | Trễ p50 / p95 / max (s) | RAM đỉnh price-stream / ClickHouse / Kafka | Kết quả |
+| --- | ---: | ---: | --- | --- | --- |
+| 1 | 50 | 54 | 6,5 / 11,1 / 13,1 | 79 / 64 / 61% | theo kịp |
+| 1 | 100 | 109 | 6,1 / 10,2 / 12,0 | 79 / 67 / 70% | theo kịp |
+| 1 | 200 | 218 | 5,6 / 10,5 / 11,6 | 80 / 66 / 65% | theo kịp |
+| 1 | 400 | 410 | 5,7 / 10,3 / 11,7 | 80 / 72 / 61% | theo kịp |
+| 1 | 800 | 500 | 41,6 / 74,3 / 82,6 | 81 / 72 / 70% | chạm trần, backlog tăng |
+| 1 | 1.600 | 500 | 133 / 183 / 192 | 88 / 71 / 61% | dừng sau 50 s, backlog 63 s |
+| 2 | 1.000 | 1.000 | 7,7 / 12,6 / 13,7 | 90 / 76 / 71% | theo kịp |
+| 2 | 2.000 | – | 9,6 / 13,6 / 13,6 | 90 / 69 / 68% | dừng sau 10 s, RAM price-stream > 90% |
+
+- Lần 1 (`20261229T031429Z`) chạy cấu hình thật: `maxOffsetsPerTrigger` 5.000 mỗi micro-batch 10 giây, nên trần là
+  **500 sự kiện/giây**. Đây là giới hạn cấu hình, không phải tài nguyên: batch đầy 5.000 sự kiện xử lý trung bình
+  0,75 giây. 265.991 sự kiện gửi, chấm đủ 265.991, xả backlog 204 giây.
+- Lần 2 (`20261229T054019Z`) khởi động lại `price-stream` với `--max-offsets 50000`: **1.000 sự kiện/giây** vẫn theo
+  kịp; giới hạn kế tiếp là RAM container `price-stream` (1,5 GB, JVM `-Xmx1g`), không phải CPU. Đo xong đã chạy lại
+  `price-stream` với cấu hình cũ (lệnh ở README-4 mục 3).
+- Tải thật của crawler: trung bình khoảng 3, phút cao nhất khoảng 15 sự kiện/giây.
+- "Chấm được" ở bậc 1–4 nhỉnh hơn mục tiêu vì cửa sổ đo lùi 15 giây, lấn sang đầu bậc kế tiếp.

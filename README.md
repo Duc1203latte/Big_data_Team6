@@ -40,7 +40,7 @@ Hai nguyên tắc mọi tầng phải giữ:
 | 2 | thành viên 1 | Kafka, Bronze, Silver | [`README-2A`](crawler/README-2A.md), [`bronze_silver_schema`](crawler/docs/bronze_silver_schema.md) | Xong 10/11 |
 | 3 | thành viên 2 | Gold, batch view, Airflow | [`README-3`](crawler/README-3.md), [`gold_schema`](crawler/docs/gold_schema.md), [`airflow/`](crawler/airflow/README.md) | Xong, chạy trên máy chính từ 04/12 |
 | 4 | thành viên 3 | Speed layer, cảnh báo, đối soát đêm | [`README-4`](crawler/README-4.md) | Xong, chạy trên máy chính từ 04/12 |
-| 5 | thành viên 4 | Serving, dashboard, kiểm thử tải, báo cáo chất lượng | [`README-5`](crawler/README-5.md), mục 4 dưới đây | Serving, dashboard, báo cáo chất lượng xong 26/12; **kiểm thử tải chưa làm** |
+| 5 | thành viên 4 | Serving, dashboard, kiểm thử tải, báo cáo chất lượng | [`README-5`](crawler/README-5.md), mục 4 dưới đây | Serving, dashboard, báo cáo chất lượng xong 26/12; kiểm thử tải xong 29/12 (README-5 mục 4) |
 
 **Có trong đề xuất nhưng chưa ai làm (nhóm cần quyết làm tiếp hay ghi vào giới hạn của báo cáo):**
 Shopee, Lazada; ảnh sản phẩm, nội dung đánh giá (topic `raw.review` trống; Silver product chỉ có số sao, số lượt đánh
@@ -50,16 +50,16 @@ giá, `seller_id` của Tiki); điểm rủi ro shop, đồ thị shop; Kafka nh
 [`gold_schema.md`](crawler/docs/gold_schema.md) mục 8). Isolation Forest, autoencoder LSTM, XGBoost đánh giá giả ghi
 vào giới hạn và hướng phát triển của báo cáo.
 
-## 3. Dữ liệu đang có (26/12/2026)
+## 3. Dữ liệu đang có (chốt hết 28/12/2026, lần chạy đêm 29/12)
 
 | Dữ liệu | Vị trí | Số dòng, dung lượng |
 | --- | --- | --- |
-| `landing/` | máy chính, `crawler/landing/` | 6,2 GB JSONL, bản gốc của crawler (7,95 triệu dòng giá tới 26/12) |
-| Bronze | HDFS `/datalake/bronze` | 1,1 GB gzip (x2 bản sao), giữ thô; bản gộp file nhỏ `/datalake/bronze_compacted` 101 MB |
-| Silver price / product | HDFS `/datalake/silver/{price,product}` | 7.879.822 / 23.760 (01/11 – 21/12), 788 MB; mỗi ngày, mỗi sàn khớp `landing/` |
-| Gold | HDFS `/datalake/gold/*` | `product_master` 12.857 (473 sản phẩm có giá ở từ 2 sàn trở lên), `price_baseline` 15.266, `daily_price_stats` 38.595, `daily_price_spread` 12.953, `price_alerts` (bản lưu) |
-| ClickHouse `bigdata` | máy chính, cổng 8123 | `price_batch_daily` 410.026, `price_realtime` 805 nghìn (giữ 30 ngày), `price_alerts` 921, view `price_serving`, `price_window_stats` |
-| Redis | máy chính, cổng 6379 | `price:last:{master_id}` (482 khoá): giá mới nhất mỗi sàn của sản phẩm đã ghép |
+| `landing/` | máy chính, `crawler/landing/` | 6,5 GB JSONL, bản gốc của crawler (8.538.317 dòng giá tới hết 28/12) |
+| Bronze | HDFS `/datalake/bronze` | 1,1 GB gzip (x2 bản sao), giữ thô; bản gộp file nhỏ `/datalake/bronze_compacted` 188 MB |
+| Silver price / product | HDFS `/datalake/silver/{price,product}` | 8.538.074 / 25.985 (01/11 – 28/12), 854 MB; mỗi ngày, mỗi sàn khớp `landing/` |
+| Gold | HDFS `/datalake/gold/*` | `product_master` 13.195 (477 sản phẩm có giá ở từ 2 sàn trở lên), `price_baseline` 15.283, `daily_price_stats` 41.580, `daily_price_spread` 13.984, `price_alerts` (bản lưu) |
+| ClickHouse `bigdata` | máy chính, cổng 8123 | `price_batch_daily` 442.750, `price_realtime` 1,39 triệu (giữ 30 ngày), `price_alerts` 1.279 (đã đối soát hết, xác nhận 86,6%), view `price_serving`, `price_window_stats` |
+| Redis | máy chính, cổng 6379 | `price:last:{master_id}` (521 khoá): giá mới nhất mỗi sàn của sản phẩm đã ghép |
 
 Kết quả kiểm tra chất lượng dữ liệu: [`README-5`](crawler/README-5.md) mục 3.
 
@@ -75,8 +75,8 @@ Kết quả kiểm tra chất lượng dữ liệu: [`README-5`](crawler/README-
 
 ## 4. Phần của thành viên 4 (tuần 5)
 
-**Trạng thái 26/12:** việc 1 và 2 xong (dashboard làm lại 26/12, bỏ trang *Shop và đánh giá*), việc 4 xong
-([`README-5`](crawler/README-5.md) mục 3), việc 3 (kiểm thử tải) chưa làm.
+**Trạng thái 29/12:** xong cả 4 việc: 1 và 2 (dashboard làm lại 26/12, bỏ trang *Shop và đánh giá*), 4
+([`README-5`](crawler/README-5.md) mục 3), 3 (kiểm thử tải, 29/12, [`README-5`](crawler/README-5.md) mục 4).
 
 Theo đề xuất mục 7 và 9. Mọi đầu vào đã có trong ClickHouse; tài liệu bắt buộc đọc: [`gold_schema.md`](crawler/docs/gold_schema.md)
 mục 5–6 và [`README-4`](crawler/README-4.md) mục 2.
@@ -105,10 +105,10 @@ mục 5–6 và [`README-4`](crawler/README-4.md) mục 2.
      Hiện chỉ có trong Silver product: `rating_avg`, `rating_count`, phân bố sao, `review_count`, `sold_count`, và
      `seller_id` (chỉ Tiki). Nhóm chọn: bỏ trang này, hoặc làm bản rút gọn (phân bố sao, shop Tiki theo số cảnh báo).
    - *Sức khoẻ hệ thống*: sự kiện mỗi phút, độ trễ p50/p95 (`latency_sec`), số sự kiện lỗi, dung lượng HDFS.
-3. **Kiểm thử tải**: tăng tốc độ bơm (`python -m jobs.replay_producer --rate <event/giây>`, hoặc kiểu
-   `jobs/inject_test_events.py`), đo thông lượng và độ trễ đầu cuối tới khi hệ thống không theo kịp. Chốt với người giữ
-   máy chính trước khi bơm vào máy chính: bơm vào `raw.price` thì Bronze nhận bản trùng, và sự kiện cũ hơn watermark 10
-   phút bị speed layer bỏ qua.
+3. **Kiểm thử tải** (xong 29/12): `python -m jobs.load_test` bơm vào `test.price` (không vào Bronze, Silver, dashboard)
+   theo bậc tốc độ tăng dần, đo thông lượng, độ trễ, RAM. Cấu hình thật chịu 500 sự kiện/giây (trần
+   `maxOffsetsPerTrigger`), nới trần chịu ít nhất 1.000 sự kiện/giây, giới hạn tiếp theo là RAM `price-stream`.
+   Chi tiết [`README-5`](crawler/README-5.md) mục 4. Chốt với người giữ máy chính trước khi chạy lại trên máy chính.
 4. **Báo cáo chất lượng dữ liệu**: tỉ lệ `dq_flags` và quarantine theo sàn, khoảng trống crawl, Silver khớp `landing/`
    theo ngày, đối soát speed layer với batch (`price_alerts.status`), độ chính xác ghép sản phẩm (`crawler/labeling/`).
 
